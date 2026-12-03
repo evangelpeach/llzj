@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>铃兰之剑搜索 v15</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1c2333; --sub:#6b7387;
+  --brand:#3b5bdb; --brand2:#5c7cfa; --gold:#b7791f;
+  --line:#e3e7f0; --mark:#fff3bf; --chip:#eef2ff;
+  --r-shadow:0 2px 10px rgba(28,35,51,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--ink);line-height:1.6}
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+/* 顶栏 */
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#3b5bdb,#5c7cfa);
+  margin:-16px -14px 14px;padding:18px 14px 14px;box-shadow:var(--r-shadow)}
+header h1{color:#fff;font-size:20px;letter-spacing:1px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:opacity .15s}
+header h1:hover{opacity:.82}
+header h1:active{opacity:.68}
+header h1 .sword{font-size:22px}
+.ravatar{width:30px;height:30px;border-radius:6px;object-fit:cover;flex:none}
+.ravatar-lg{width:48px;height:48px;border-radius:10px;object-fit:cover;vertical-align:middle;margin-right:8px}
+.sicon{width:30px;height:30px;border-radius:7px;object-fit:cover;flex:none}
+.grant-title{margin-top:8px;margin-bottom:6px;font-weight:bold}
+.bkinfo{margin:10px 0;padding:10px 12px;border:1px solid #54b4db;border-left:3px solid #54b4db;background:rgba(84,180,219,.08);border-radius:8px;font-size:13px;line-height:1.6;white-space:pre-line}
+.bkinfo .fnote{margin-left:4px}
+.ps-item{margin:4px 0;border:1px solid rgba(127,127,127,.25);border-radius:8px;overflow:hidden}
+.ps-item .skill-head{display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 8px;background:rgba(127,127,127,.08)}
+.chev{color:#888;transition:transform .15s}
+.ps-item.open .chev{transform:rotate(90deg)}
+header h1 .ver{font-size:11px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:1px 8px;font-weight:600;letter-spacing:0}
+.stats{color:rgba(255,255,255,.85);font-size:12px;margin-top:2px}
+.searchbar{display:flex;gap:8px;margin-top:12px}
+.searchbar input{flex:1;border:none;border-radius:12px;padding:12px 16px;font-size:16px;
+  background:#fff;outline:none;box-shadow:inset 0 0 0 1px var(--line)}
+.searchbar input:focus{box-shadow:inset 0 0 0 2px var(--brand)}
+.searchbar button{border:none;border-radius:12px;padding:0 18px;background:#1c2333;color:#fff;
+  font-size:15px;cursor:pointer}
+.searchbar button:active{opacity:.85}
+/* 筛选chips */
+.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{border:none;border-radius:20px;padding:6px 16px;font-size:13px;background:var(--chip);
+  color:var(--brand);cursor:pointer;font-weight:500}
+.chip.on{background:var(--brand);color:#fff}
+/* 结果 */
+.sect-title{font-size:14px;color:var(--sub);margin:14px 2px 8px;display:flex;align-items:center;gap:6px}
+.sect-title .badge{background:var(--chip);color:var(--brand);border-radius:10px;padding:0 8px;font-size:12px}
+.card{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  box-shadow:var(--r-shadow);cursor:pointer;transition:transform .08s}
+.card:active{transform:scale(.985)}
+.card .row1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .name{font-size:17px;font-weight:700}
+.tag{font-size:11px;border-radius:6px;padding:1px 7px;background:var(--chip);color:var(--brand);white-space:nowrap}
+.tag.gold{background:#fff6e6;color:var(--gold)}
+.tag.gray{background:#f0f1f5;color:var(--sub)}
+.hits{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.hit{font-size:13px;color:var(--sub);background:#f8f9fc;border-radius:8px;padding:6px 10px;line-height:1.75}
+.hit b{color:var(--ink);font-weight:600}
+.hit .more{color:var(--brand);font-size:12px}
+.hit-click{cursor:pointer;transition:background .12s}
+.hit-click:hover{background:#eef1f9}
+.hit .sicon-sm{width:28px;height:28px;border-radius:6px;vertical-align:-7px;margin-right:8px;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.navlink{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:24px;
+  background:linear-gradient(135deg,#ffcf4d,#f5a623);color:#4a2c00;text-decoration:none;
+  font-size:14.5px;font-weight:800;letter-spacing:.3px;
+  border:2px solid rgba(255,255,255,.55);white-space:nowrap;
+  box-shadow:0 3px 12px rgba(245,166,35,.45), inset 0 1px 0 rgba(255,255,255,.5);
+  transition:transform .15s, box-shadow .15s;margin-left:10px}
+.navlink:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(245,166,35,.6), inset 0 1px 0 rgba(255,255,255,.6)}
+.navlink:active{transform:translateY(0)}
+.skill-item.focus-flash{animation:flashFocus 1.8s ease}
+@keyframes flashFocus{0%{background:rgba(240,190,60,.45)}70%{background:rgba(240,190,60,.18)}100%{background:transparent}}
+mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+/* 详情 */
+.detail{background:var(--card);border-radius:16px;padding:18px;box-shadow:var(--r-shadow)}
+.detail .back{border:none;background:var(--chip);color:var(--brand);border-radius:10px;
+  padding:6px 14px;font-size:13px;cursor:pointer;margin-bottom:12px}
+.detail h2{font-size:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.detail .meta{color:var(--sub);font-size:13px;margin:4px 0 10px}
+.wiki-link{display:inline-block;font-size:13px;color:var(--brand);text-decoration:none;
+  border:1px solid var(--brand2);border-radius:8px;padding:3px 12px;margin-top:6px}
+.block{margin-top:14px}
+.block h3{font-size:15px;color:var(--brand);margin-bottom:6px;display:flex;gap:8px;align-items:center}
+.block h3::before{content:"";width:4px;height:14px;background:var(--brand);border-radius:2px}
+.desc{font-size:14px;white-space:pre-wrap;background:#f8f9fc;border-radius:10px;padding:10px 12px}
+.skill-item{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.skill-head{display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;flex-wrap:wrap}
+.skill-head .sname{font-weight:600;font-size:15px}
+.skill-head .arrow{margin-left:auto;color:var(--sub);transition:transform .15s;font-size:12px}
+.skill-item.open .arrow{transform:rotate(90deg)}
+.skill-body{display:none;padding:0 12px 12px;font-size:13.5px}
+.skill-item.open .skill-body{display:block}
+.skill-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.facs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.fac{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#6b4f2a;
+  background:linear-gradient(135deg,#fdf6e3,#fbedc9);border:1px solid #e8d5a8;
+  border-radius:14px;padding:2px 10px 2px 4px;font-weight:500}
+.fac img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+.ctag{font-size:11px;border-radius:6px;padding:0 7px;font-weight:600;white-space:nowrap}
+.gtg{font-size:11px;border-radius:6px;padding:0 7px;font-weight:600;white-space:nowrap;
+  background:#f3e8ff;color:#7c3aed;margin-right:2px}
+/* filter 栏：分行 */
+.fbar{background:var(--paper);border:1px solid var(--line);border-radius:10px;
+  padding:6px 10px;margin:10px 0 2px;display:flex;flex-direction:column;gap:5px}
+.frow{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;align-items:center;-webkit-overflow-scrolling:touch}
+.frow.wrap{flex-wrap:wrap}
+.frow::-webkit-scrollbar{display:none}
+.flabel{font-size:12px;color:var(--sub);white-space:nowrap;font-weight:600;flex:none}
+.fsep{display:none}
+.fchip{flex:none;font-size:12px;border:1px solid var(--line);background:var(--paper);
+  border-radius:14px;padding:3px 10px;color:var(--ink);cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:3px}
+.fchip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.fcico{width:16px;height:16px;border-radius:50%}
+.fnote{font-size:11px;color:var(--sub);font-weight:400}
+.via{font-size:11px;color:var(--sub);margin-left:4px}
+.tag.choice{background:#fff7ed;color:#c2410c;border-color:#fdba74}
+.branches{margin-top:8px;border-left:3px solid #fdba74;padding-left:8px}
+.br-title{font-size:12px;color:#c2410c;font-weight:600;margin-bottom:4px}
+.br-item{margin-bottom:8px;padding:6px 8px;background:var(--chip);border-radius:8px}
+.br-item .desc{font-size:12px;color:var(--sub);margin-top:3px}
+/* 中括号链接 & 关联行 */
+.bk{color:var(--brand);cursor:pointer;text-decoration:underline dotted;text-decoration-color:rgba(139,92,42,.4);text-underline-offset:3px}
+.bk:active{opacity:.6}
+.plink{color:var(--brand);cursor:pointer;text-decoration:underline dotted}
+.relrow{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-bottom:5px}
+.relrow .flabel{flex:none}
+.ctag.ally{background:#e6f7ee;color:#0a7d43}
+.ctag.enemy{background:#fdeaea;color:#c0392b}
+.ctag.self{background:#e8f0fe;color:#2b5bb8}
+.star-row{display:flex;gap:10px;margin-bottom:8px;align-items:flex-start}
+.star-label{flex:none;width:44px;text-align:center;font-size:12px;color:var(--sub);
+  background:#f0f1f5;border-radius:8px;padding:3px 0;margin-top:2px}
+.star-label.max{background:#fff6e6;color:var(--gold);font-weight:700}
+.star-row .desc{flex:1}
+.desc.flavor{font-style:italic;color:var(--sub)}
+/* 空状态 */
+.empty{text-align:center;color:var(--sub);padding:40px 10px;font-size:14px}
+.hot{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+.hot button{border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 14px;
+  font-size:13px;color:var(--ink);cursor:pointer}
+.hot button:active{background:var(--chip)}
+.footer-note{text-align:center;color:#a0a6b8;font-size:11px;margin-top:24px}
+#backTop{position:fixed;right:16px;bottom:20px;border:none;background:var(--brand);color:#fff;
+  width:40px;height:40px;border-radius:50%;font-size:18px;cursor:pointer;display:none;
+  box-shadow:0 4px 12px rgba(59,91,219,.4);z-index:30}
+/* 悬浮后退按钮：详情页显示，滚动时始终可见 */
+#backBtn{position:fixed;left:16px;bottom:20px;border:none;background:#1c2333;color:#fff;
+  display:none;align-items:center;gap:6px;padding:11px 20px 11px 16px;border-radius:24px;
+  font-size:15px;font-weight:600;cursor:pointer;z-index:31;letter-spacing:.5px;
+  box-shadow:0 6px 18px rgba(28,35,51,.45);transition:transform .15s,box-shadow .15s}
+#backBtn:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(28,35,51,.55)}
+#backBtn:active{transform:scale(.96)}
+#backBtn .arr{font-size:17px;line-height:1}
+/* 首页检索示例 */
+.ex-wrap{margin:16px auto 0;max-width:600px;text-align:left;border-top:1px dashed rgba(28,35,51,.22);padding-top:12px}
+.ex-title{font-size:13px;font-weight:700;margin-bottom:8px;color:#1c2333;opacity:.9}
+.ex-row{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:13px;flex-wrap:wrap}
+.ex-tag{flex:none;min-width:78px;font-size:11.5px;font-weight:700;background:#fff;border:1px solid rgba(28,35,51,.28);
+  border-radius:6px;padding:1px 8px;color:#1c2333;text-align:center}
+.ex-btn{background:none;border:none;padding:0;font:inherit;color:#1c2333;cursor:pointer;font-weight:600;
+  text-decoration:underline dotted;text-decoration-color:rgba(28,35,51,.45);text-underline-offset:3px;font-family:inherit}
+.ex-btn:hover{text-decoration-style:solid}
+.ex-desc{opacity:.65;font-size:12px;color:#1c2333}
+/* 检索规则面板 */
+.qhelp{margin:0 0 8px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:#1e2433;color:#fff;font-size:12.5px;overflow:hidden}
+.qhelp-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;cursor:pointer;line-height:1.6;color:#fff}
+.qhelp-bar b{color:#fff;font-weight:700}
+.qhelp-arrow{transition:transform .2s;flex:none;color:#fff}
+.qhelp.open .qhelp-arrow{transform:rotate(180deg)}
+.qhelp-body{display:none;padding:0 12px 10px}
+.qhelp.open .qhelp-body{display:block}
+.qrow{display:flex;gap:10px;padding:6px 0;border-top:1px dashed rgba(255,255,255,.16);align-items:baseline}
+.qrow code{flex:none;min-width:96px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);
+  border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;letter-spacing:.2px}
+.qrow span{flex:1;line-height:1.6;color:#fff;opacity:.95}
+.qrow span code{min-width:0;background:rgba(255,255,255,.16);color:#fff;border:none;padding:0 5px;font-weight:600}
+/* 中括号状态预览浮层 */
+#bkTip{position:fixed;z-index:200;max-width:340px;min-width:180px;background:#1c2333;color:#e8ecf5;
+  border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.7;box-shadow:0 10px 30px rgba(0,0,0,.4);
+  display:none;white-space:pre-line;border:1px solid rgba(255,255,255,.12)}
+#bkTip .tip-name{font-weight:700;color:#8ec5ff;margin-bottom:4px;white-space:normal}
+#bkTip .tip-go{display:inline-block;margin-top:8px;font-size:12px;color:#8ec5ff;cursor:pointer;
+  border:1px solid rgba(142,197,255,.5);border-radius:8px;padding:2px 10px;white-space:normal}
+#bkTip .tip-go:hover{background:rgba(142,197,255,.15)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="homeLink" onclick="goHome()" title="返回首页"><span class="sword">⚔️</span>铃兰之剑搜索 <span class="ver">v15</span></h1>
+    <a class="navlink" href="./tier.html">🏆 夯拉排行榜 →</a>
+    <div class="stats" id="stats"></div>
+    <div class="searchbar">
+      <input id="q" type="search" placeholder="搜索技能/状态/装备，支持 or、and、char 组合检索（点下方查看规则）" autocomplete="off">
+      <button onclick="doSearch()">搜索</button>
+    </div>
+    <div class="qhelp" id="qhelp">
+      <div class="qhelp-bar" onclick="document.getElementById('qhelp').classList.toggle('open')">
+        <span>💡 检索规则：<b>or</b> 或 · <b>and</b> 同技能 · <b>char</b> 同角色 · <b>-词</b> 排除 · <b>"短语"</b> 精确</span>
+        <span class="qhelp-arrow">▾</span>
+      </div>
+      <div class="qhelp-body">
+        <div class="qrow"><code>A or B</code><span><b>或</b>：命中 A 或 B 任一即返回（可写 <code>or</code>、<code>或</code>、<code>||</code>）</span></div>
+        <div class="qrow"><code>A and B</code><span><b>且（技能级）</b>：同一个技能必须同时满足 A 和 B（可写 <code>and</code>、<code>且</code>、<code>&amp;&amp;</code>）</span></div>
+        <div class="qrow"><code>A char B</code><span><b>同角色</b>：同一角色同时具备 A 和 B，允许分散在不同技能里（可写 <code>char</code>、<code>同角色</code>、<code>同角</code>）</span></div>
+        <div class="qrow"><code>-A</code><span><b>排除</b>：剔除包含 A 的角色/装备，如 <code>治疗 -敌方</code>（可与其它规则混用）</span></div>
+        <div class="qrow"><code>"A B"</code><span><b>精确短语</b>：整体连续匹配，如 <code>"持续2回合"</code></span></div>
+        <div class="qrow"><code>空格</code><span>不写操作符时按 <b>or</b> 处理，命中词条越多排序越靠前</span></div>
+        <div class="qrow"><code>阵营词</code><span>我方/己方/友方/敌方/敌人 作为阵营约束，如 <code>驱散敌方增益</code></span></div>
+        <div class="qrow"><code>示例</code><span><code>潜袭 and 穿透</code>（同技能）· <code>复活 char 召唤</code>（同角色）· <code>禁增益 or 驱散</code></span></div>
+      </div>
+    </div>
+  </header>
+  <div class="chips" id="chips">
+    <button class="chip on" data-f="all">全部</button>
+    <button class="chip" data-f="role">角色</button>
+    <button class="chip" data-f="equip">装备</button>
+  </div>
+  <div id="main"></div>
+  <div class="footer-note">数据来源：铃兰之剑BWIKI（wiki.biligame.com/llzj）· 仅供学习参考</div>
+</div>
+<button id="backTop" onclick="scrollTo({top:0,behavior:'smooth'})">↑</button>
+<button id="backBtn" onclick="back()"><span class="arr">←</span>返回</button>
+<div id="bkTip"></div>
+
+<script id="data">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const ROLES = DATA.roles, SKILLS = DATA.skills, PERSONAS = DATA.personas, EQUIPS = DATA.equips;
+const $ = id => document.getElementById(id);
+let filter = 'all', keyword = '', view = 'list';
+let queryTerms = [];   // 当前检索词条（布尔语法解析后）
+let fS = {w:'', camps:[], ht:''};   // 武器(角色+装备)/阵营(多选)/命中类型
+let lastRoles = [], lastEquips = [], browseMode = false;
+/* ---------- 引用链扩展：描述中 [XXX] 若在 bracketInfo 有介绍，介绍内容也纳入该条目搜索范围 ---------- */
+const REF_CACHE = {};
+/* 技能名规范化索引（忽略 •·、空格、连字符、全半角感叹号） */
+const SKILL_NORM = (()=>{ const m={}; for(const k of Object.keys(SKILLS)){ const n=k.replace(/[•·\s\-!！]/g,''); if(!m[n]) m[n]=k; } return m; })();
+/* 内置术语表：wiki 无独立页的通用战斗术语 */
+const TERM_DICT = {"增益": "正面状态，使属性或效果提升", "普攻": "普通攻击", "单体伤害": "只对单个目标造成伤害", "单体攻击": "只攻击单个目标", "单体技能": "只作用于单个目标的技能", "单体远程": "远程单体攻击", "范围伤害": "对区域内多个目标造成伤害", "范围攻击": "对区域内多个目标发动攻击", "范围效果": "作用于区域内多个目标的效果", "范围物理伤害": "物理属性的范围伤害", "范围魔法伤害": "魔法属性的范围伤害", "魔法范围伤害": "魔法属性的范围伤害", "物理范围伤害": "物理属性的范围伤害", "物理范围": "物理属性的范围伤害", "魔法伤害": "魔法属性的伤害", "物理伤害": "物理属性的伤害", "物理攻击": "物理属性的攻击", "魔法攻击": "魔法属性的攻击", "近战": "近距离作战", "近战攻击": "近距离攻击", "近战伤害": "近距离造成的伤害", "近战物理攻击": "近距离的物理攻击", "远程": "远距离作战", "远程攻击": "远距离攻击", "远程伤害": "远距离造成的伤害", "远程技能": "远距离释放的技能", "远程物理伤害": "远距离物理伤害", "百分比伤害": "按目标生命百分比结算的伤害", "非百分比": "不按百分比结算", "穿透": "无视部分防御的伤害类型", "穿透伤害": "穿透类型的伤害", "暴击": "触发暴击，造成额外伤害", "防御": "防御属性", "物防": "物理防御", "魔防": "魔法防御", "击退": "将目标向后推移", "免疫击退": "免疫击退效果", "控制": "限制目标行动的效果", "传送": "将单位移动到指定位置", "召唤": "召唤单位登场", "召唤物": "被召唤出的单位", "召唤角色": "被召唤出的角色", "召唤者": "执行召唤的单位", "施法者": "释放技能的单位", "携带者": "携带该效果的单位", "敌人": "敌方单位", "移动力": "单位可移动的格数", "剩余移动力": "本回合尚未使用的移动力", "背击": "从目标背后发动的攻击", "正面": "目标正面方向", "侧面": "目标侧面方向", "后方": "目标后方方向", "再移动": "行动后可再次移动", "再动机会": "可再次行动的机会", "易伤": "受到的伤害提高", "陷阱": "布置在地面、可被触发的机关", "职业技能": "职业专属技能", "主动技能": "需主动释放的技能", "反应技能": "满足条件时自动触发的技能", "专属技能": "角色专属技能", "支援": "辅助类效果", "光环": "持续影响周围单位的效果", "装备": "装备提供的效果", "技能": "技能", "伤害": "造成的伤害", "致命伤害": "足以致命的伤害", "非瞬发": "不是瞬发效果（需吟唱或延迟生效）", "非持续伤害": "不是持续伤害类型", "非近战": "不是近距离作战", "攻击回合": "可发动攻击的回合", "冲锋减伤": "冲锋时受到的伤害降低", "移动力降低": "移动格数减少", "穿越": "可穿过障碍或单位", "翻越": "可翻越地形", "强制直行": "被强制沿直线移动", "强制选中": "被强制指定为目标", "空地": "没有障碍的地形格", "土地": "地形类型", "沙地": "地形类型", "荒地": "地形类型", "流沙": "地形类型，可能影响移动", "燃烧地形": "处于燃烧状态的地形格", "特殊地形效果": "特殊地形附带的效果", "威胁范围": "可攻击或影响到的范围", "克制职业": "被该单位克制的职业", "被克制职能": "克制该单位的职能", "本技能": "当前技能自身", "离场": "离开战场", "召唤亲卫": "召唤亲卫单位", "现形": "从隐藏状态显现", "虚无": "无实体状态", "圣域": "神圣领域效果", "3级效果": "该效果的第 3 级", "巴卢尔": "游戏内敌人单位", "沙欣": "游戏内敌人单位", "戈丽": "游戏内敌人单位", "白狼王": "游戏内敌人单位", "鹿首精": "游戏内敌人单位", "宿巢兽": "游戏内敌人单位", "色不朽战骸": "游戏内敌人单位", "灾翼虫巢暴君": "游戏内敌人单位", "牦牛号角": "游戏内敌人单位", "召唤·虚空投影": "召唤出的虚空投影单位", "虚空投影": "召唤出的单位", "正、侧方": "目标正面或侧面方向", "正、侧面": "目标正面或侧面方向", "背、侧面": "目标背面或侧面方向", "背、侧方": "目标背面或侧面方向", "侧、后方": "目标侧面或后方方向", "范围": "作用范围", "穿透范围伤害": "穿透属性的范围伤害", "物理护盾值": "物理护盾的数值", "护盾再生2": "护盾再生效果（第2档）", "缓冲值": "缓冲类数值", "孤峰": "地形类型", "威摄": "威慑类效果", "叶伽内": "游戏内角色/单位", "狂热信众": "游戏内单位", "植物": "地形或单位类型", "火魔法": "火属性的魔法", "职业支援技能": "职业提供的支援技能", "援护": "替目标承受攻击", "发威期间": "处于发威状态期间", "人形态": "该单位的类人形态", "人形形态": "该单位的类人形态", "碰撞": "单位相互碰撞产生的效果", "消耗灵感指数": "消耗灵感指数资源", "穿透易伤1": "受到的穿透伤害提高（第1档）", "归乡决意5": "归乡决意效果（第5档）", "取消（对应技能）": "取消对应的技能", "受到穿透伤害提高": "受到的穿透伤害提高", "受到非百分比穿透伤害提高": "受到非百分比穿透伤害提高", "超级晶石技能": "超级晶石提供的技能", "穿透伤害、最终伤害提高": "穿透伤害与最终伤害提高", "魔攻值大于物攻值": "魔法攻击值高于物理攻击值"};
+/* 符号类中括号说明：▲攻击→攻击提高、▼暴击→暴击降低、×属性减益→属性减益无效 */
+function symbolDesc(ref){
+  const m = /^([▲▼▽×])(.+?)(\d*)$/.exec(ref);
+  if(!m) return null;
+  const verb = {'▲':'提高','▼':'降低','▽':'降低','×':'无效'}[m[1]] || '';
+  if(!verb) return null;
+  return `【${ref}】${m[2]}${verb}`;
+}
+function refsOf(text){
+  if(!text) return [];
+  if(REF_CACHE[text] !== undefined) return REF_CACHE[text];
+  const out = [], seen = new Set();
+  const re = /\[([^\[\]]+)\]/g; let m;
+  while((m = re.exec(text))){
+    const ref = m[1];
+    if(seen.has(ref) || ref.startsWith('✦')) continue;
+    seen.add(ref);
+    const bi = DATA.bracketInfo && DATA.bracketInfo[ref];
+    if(bi){ out.push({ref, text: bi}); continue; }
+    const base = ref.replace(/\d+$/, '');
+    /* 数字后缀回退：▼攻击5 → ▼攻击 的 wiki 说明优先 */
+    if(base !== ref && DATA.bracketInfo[base]){
+      out.push({ref, text: '【' + base + '】' + DATA.bracketInfo[base], kind:'fuzzy'});
+      continue;
+    }
+    /* 回退链：状态→技能→个性→装备→角色→符号 */
+    const sk = SKILLS[ref] || SKILLS[base];
+    if(sk && sk.d){ out.push({ref, text: '【技能】' + sk.d, kind:'skill'}); continue; }
+    const pe = PERSONAS[ref];
+    if(pe){ out.push({ref, text: '【个性】' + ((pe.ds && pe.ds['5']) || pe.d || ''), kind:'persona'}); continue; }
+    const eq = EQUIPS.find(e => e.name === ref);
+    if(eq){ out.push({ref, text: '【装备】' + (eq.desc || ''), kind:'equip'}); continue; }
+    const ro = ROLES.find(r => r.n === ref);
+    if(ro){ out.push({ref, text: '【角色】' + ro.n + '（' + [ro.ra, ro.w, ro.c].filter(Boolean).join(' · ') + '）', kind:'role'}); continue; }
+    const norm = ref.replace(/[•·\s\-!！]/g,'').replace(/变化$/,'');
+    const nk = SKILL_NORM[norm];
+    if(nk && SKILLS[nk] && SKILLS[nk].d){ out.push({ref, text: '【技能·' + nk + '】' + SKILLS[nk].d, kind:'skill'}); continue; }
+    /* 前缀近似技能：如 [血誓] → 血誓•讨敌 / 血誓•守护 */
+    const pk = Object.keys(SKILLS).find(k => k.startsWith(ref) && SKILLS[k].d);
+    if(pk){ out.push({ref, text: '【近似技能·' + pk + '】' + SKILLS[pk].d, kind:'fuzzy'}); continue; }
+    const sd = symbolDesc(ref);
+    if(sd){ out.push({ref, text: sd, kind:'symbol'}); continue; }
+    if(TERM_DICT[ref]){ out.push({ref, text: '【术语】' + TERM_DICT[ref], kind:'term'}); continue; }
+    /* 近似状态键：剥离 ·xxx / •xxx / -xxx / （xxx）后缀，或前后缀包含 */
+    if(!ref.startsWith('非') && ref.length >= 3){
+      const strip = ref.replace(/[·•\-（(].*$/, '').trim();
+      let fk = (strip !== ref && DATA.bracketInfo[strip]) ? strip : null;
+      if(!fk){
+        const cand = Object.keys(DATA.bracketInfo).filter(k =>
+          k !== ref && k.length >= 3 && (k.startsWith(ref) || k.endsWith(ref)));
+        if(cand.length) fk = cand.sort((a,b)=>a.length-b.length)[0];
+      }
+      if(fk) out.push({ref, text: '【' + fk + '】' + DATA.bracketInfo[fk], kind:'fuzzy'});
+    }
+  }
+  REF_CACHE[text] = out;
+  return out;
+}
+/* 引用链匹配：text 引用的状态介绍命中 kw 时返回 {frag, viaRef} */
+function refHits(text, kw, camp){
+  const out = [];
+  for(const r of refsOf(text)){
+    if(r.kind) continue;   // 只用真状态说明，技能/角色/装备回退不参与搜索命中
+    if(matchWithCamp(r.text, kw, camp)) out.push({frag: r.text, viaRef: r.ref});
+  }
+  return out;
+}
+function refHit(text, kw, camp){ return refHits(text, kw, camp)[0] || null; }
+
+function setF(k, v){
+  if(k === 'camps'){
+    const i = fS.camps.indexOf(v);
+    if(v === ''){ fS.camps = []; }
+    else if(i >= 0){ fS.camps.splice(i,1); }
+    else { fS.camps.push(v); }
+  } else {
+    fS[k] = (fS[k] === v) ? '' : v;
+  }
+  if(keyword) renderResults(); else renderHome();
+}
+function fchip(label, k, v, extra){
+  const on = (k === 'camps' ? fS.camps.includes(v) : fS[k] === v) ? ' on' : '';
+  return `<button class="fchip${on}" onclick="setF('${k}','${v}')">${extra||''}${esc(label)}</button>`;
+}
+function filterBarHtml(){
+  if(!lastRoles.length && !lastEquips.length) return '';
+  const weapons = ['单手剑','长柄武器','重型武器','魔法武器','弓弩','防具'];
+  const camps = Object.keys(DATA.campIcons||{});
+  let h = '<div class="fbar">';
+  h += `<div class="frow"><span class="flabel">武器/装备</span>${fchip('全部','w','')}${weapons.map(w=>fchip(w,'w',w)).join('')}<span class="fnote" style="flex:none;margin-left:4px">同时筛选角色武器与装备类型</span></div>`;
+  h += `<div class="frow wrap"><span class="flabel">阵营${fS.camps.length>1?'（同时满足）':''}</span>${fchip('全部','camps','')}${camps.map(c=>fchip(c,'camps',c,`<img src="${DATA.campIcons[c]}" class="fcico">`)).join('')}</div>`;
+  if(keyword) h += `<div class="frow"><span class="flabel">命中</span>${fchip('全部','ht','')}${['技能','个性','抉择分支'].map(t=>fchip(t,'ht',t)).join('')}</div>`;
+  h += '</div>';
+  return h;
+}
+function applyRoleFilters(){
+  let out = lastRoles;
+  if(fS.w) out = out.filter(x=>x.r.w===fS.w);
+  if(fS.camps.length) out = out.filter(x=>fS.camps.every(c=>(x.r.c||[]).includes(c)));
+  if(fS.ht){
+    out = out.map(x=>({r:x.r, nameHit:false, score:x.score, hits:x.hits.filter(h=>
+      fS.ht==='技能' ? h.type==='技能' :
+      fS.ht==='个性' ? h.type.startsWith('个性') : h.type==='抉择分支')}))
+      .filter(x=>x.hits.length);
+  }
+  return out;
+}
+function applyEquipFilters(){
+  let out = lastEquips;
+  if(fS.w) out = out.filter(x=>x.e.type===fS.w);
+  return out;
+}
+
+document.getElementById('stats').textContent =
+  `共 ${ROLES.length} 名角色 · ${Object.keys(SKILLS).length} 个技能 · ${Object.keys(PERSONAS).length} 个个性 · ${EQUIPS.length} 件装备`;
+
+/* ---------- 工具 ---------- */
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+/* 广义术语映射（来自 BWIKI 中括号介绍官方定义 + 状态归属标注） */
+const GROUP_MAP = {
+  '定身': ['晕眩','睡眠','冰封','冰柩','失衡','被讽','跳过回合','嘲讽','魅惑'],
+  '干扰': ['致盲','目眩','沙尘','缠缚','缴械','衰弱','强制直行','▼移动','×主动技','×被动技','×反应技','×援护','▼束缚视界','能量阻滞'],
+  '控制': ['晕眩','睡眠','冰封','冰柩','失衡','被讽','跳过回合','嘲讽','魅惑','致盲','目眩','沙尘','缠缚','缴械','衰弱','强制直行','▼移动','×主动技','×被动技','×反应技','×闪避','击退','打断'],
+  '行为减益': ['×主动技','×被动技','×反应技','×装备技','×符文技','×闪避','致盲','强制直行','晕眩','睡眠','冰封','嘲讽','▼移动'],
+  '持续伤害': ['灼烧','感染','生命流失','圣痕','蚀炎','冻伤','次级冻伤','剧毒','流血','点燃','能量反噬'],
+  '生命流失': ['冻伤','次级冻伤','剧毒','流血','点燃','能量反噬'],
+  '属性减益': ['▼攻击','▼物防','▼魔防','▼暴击','▼暴伤','▼伤害','易伤','▼速度','▼受治疗'],
+  '属性增益': ['▲攻击','▲伤害','▲暴击','▲暴伤','▲物防','▲魔防','免伤'],
+  '攻击属性减益': ['▼攻击','▼伤害','▼暴击','▼暴伤'],
+  '防御属性减益': ['▼物防','▼魔防','易伤'],
+  '防御属性增益': ['▲物防','▲魔防','免伤'],
+  '冰封类': ['冰封','冰柩']
+};
+/* 语义同义词表：关键词片段 -> 原文写法的正则（可扩展） */
+const SEM_MAP = {
+  '百分比': '\\d{1,3}%',
+  '我方': '(?:己方|我方|友军|友方)',
+  '己方': '(?:己方|我方|友军|友方)',
+  '友方': '(?:己方|我方|友军|友方)',
+  '友军': '(?:己方|我方|友军|友方)',
+  '敌方': '(?:敌方|敌人|敌军)',
+  '敌人': '(?:敌方|敌人|敌军)',
+  '敌军': '(?:敌方|敌人|敌军)',
+  '增益': '(?:▲|增益)',
+  '减益': '(?:▼|减益)',
+  '吸血': '(?:吸血|生命汲取)',
+  '生命汲取': '(?:生命汲取|吸血)',
+  /* 状态符号语义：禁→×（禁止类）、降/减→▼（减益类）、增/升/提高→▲（增益类） */
+  '禁止': '(?:×|禁止|禁)',
+  '增加': '(?:▲|增加|提高|增|升)',
+  '提高': '(?:▲|增加|提高|增|升)',
+  '降低': '(?:▼|降低|减少|减|降)',
+  '减少': '(?:▼|降低|减少|减)',
+  '禁': '(?:×|禁止|禁)',
+  '增': '(?:▲|增加|提高|增)',
+  '升': '(?:▲|提高|升)',
+  '降': '(?:▼|降低|降)',
+  '减': '(?:▼|降低|减少|减)'
+};
+/* 广义词展开为「自身|成员」正则，长键优先 */
+for(const g of Object.keys(GROUP_MAP).sort((a,b)=>b.length-a.length)){
+  SEM_MAP[g] = '(?:' + [g, ...GROUP_MAP[g]].map(escRe).join('|') + ')';
+}
+/* 命中广义词时显示「XX类」标签 */
+function groupHitTag(frag, kw){
+  if(!frag || !kw) return '';
+  const {rest} = parseCamp(kw);
+  const k = rest || kw;
+  for(const g of Object.keys(GROUP_MAP).sort((a,b)=>b.length-a.length)){
+    if(k.includes(g)){
+      const hit = GROUP_MAP[g].filter(m=>frag.includes(m));
+      if(hit.length) return `<span class="gtg" title="${esc(g)}类：${esc(hit.slice(0,3).join('、'))}">⟡${esc(g)}类</span>`;
+    }
+  }
+  return '';
+}
+/* 中括号链接：[XXX] 可点击搜索该术语（在 hl 高亮之后调用） */
+function bracketLink(html){
+  /* 允许中括号内含高亮标签（<mark>等），提取纯文本作为状态名 */
+  return html.replace(/\[([^\[\]]{1,60})\]/g, (m, inner)=>{
+    const q = inner.replace(/<[^>]+>/g,'').trim();
+    if(!q) return m;
+    return `<a class="bk" data-bk="${q.replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${m}</a>`;
+  });
+}
+/* 状态名查找链：状态库 → 技能 → 个性 → 装备 → 角色 */
+function bkInfoOf(q){
+  // 统一走 refsOf：状态→数字后缀回退→技能→个性→装备→角色→符号→术语→近似状态
+  const arr = refsOf('[' + q + ']');
+  return arr.length ? arr[0].text : '';
+}
+/* 状态预览浮层：悬停/点击显示，不跳转页面 */
+let bkTipTimer = null, bkTipQ = '';
+function showBkTip(el, q){
+  if(!q) return;
+  const tip = $('bkTip');
+  if(bkTipQ !== q){
+    bkTipQ = q;
+    const info = bkInfoOf(q);
+    const body = info ? esc(info.replace(/^\[[^\]]+\]/, '')) : '暂无详细介绍';
+    tip.innerHTML = `<div class="tip-name">[${esc(q)}]</div>` + body
+      + `<div><span class="tip-go" onclick="event.stopPropagation();hideBkTipNow();bkSearch('${q.replace(/'/g,"\\'")}')">🔍 搜索「${esc(q)}」相关</span></div>`;
+  }
+  tip.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  let left = r.left + r.width/2 - tip.offsetWidth/2;
+  left = Math.max(8, Math.min(left, window.innerWidth - tip.offsetWidth - 8));
+  let top = r.bottom + 8;
+  if(top + tip.offsetHeight > window.innerHeight - 8){
+    top = r.top - tip.offsetHeight - 8;
+    if(top < 8) top = 8;
+  }
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+  clearTimeout(bkTipTimer);
+}
+function hideBkTip(){ bkTipTimer = setTimeout(()=>{ $('bkTip').style.display='none'; bkTipQ=''; }, 150); }
+function hideBkTipNow(){ clearTimeout(bkTipTimer); $('bkTip').style.display='none'; bkTipQ=''; }
+function bkSearch(q){ $('q').value = q; doSearch(); }
+
+const ALLY_RE = /我方|己方|友方|友军/;
+const ENEMY_RE = /敌方|敌人|敌军/;
+function campRe(camp){ return camp === 'ally' ? ALLY_RE : ENEMY_RE; }
+/* 从关键词中提取阵营约束：返回 {camp:'ally'|'enemy'|null, rest:剩余关键词} */
+function parseCamp(kw){
+  let camp = null, rest = kw;
+  if(ALLY_RE.test(kw)){ camp = 'ally'; rest = kw.replace(ALLY_RE, ''); }
+  else if(ENEMY_RE.test(kw)){ camp = 'enemy'; rest = kw.replace(ENEMY_RE, ''); }
+  rest = rest.replace(/^[的之与和或]+|[的之与和或]+$/g, '').trim();
+  return {camp, rest};
+}
+/* 阵营约束匹配：rest 命中且（若有阵营约束）文本含对应阵营词；无命中返回 null */
+function matchWithCamp(text, kw, camp){
+  if(!text) return null;
+  if(camp && !campRe(camp).test(text)) return null;
+  if(!kw){
+    if(!camp) return null;
+    const cr = execAll(new RegExp(campRe(camp).source, 'gi'), text, 20);
+    return cr.length ? cr : null;
+  }
+  const rs = findMatches(text, kw);
+  return rs.length ? rs : null;
+}
+/* 检测文本中的阵营标签 */
+function campTags(text){
+  const tags = [];
+  if(!text) return tags;
+  if(ALLY_RE.test(text)) tags.push('己方');
+  if(ENEMY_RE.test(text)) tags.push('敌方');
+  if(/自身/.test(text)) tags.push('自身');
+  return tags;
+}
+function campTagHtml(text){
+  return campTags(text).map(t=>`<span class="ctag ${t==='己方'?'ally':t==='敌方'?'enemy':'self'}">${t}</span>`).join('');
+}
+function escRe(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
+function hasSem(kw){return Object.keys(SEM_MAP).some(w=>kw.includes(w))}
+/* 将关键词切分为正则单元：语义词→(?:正则|原词)，普通字符→转义字符 */
+function buildUnits(kw){
+  const units = [];
+  let i = 0;
+  while(i < kw.length){
+    let matched = false;
+    for(const w of Object.keys(SEM_MAP)){
+      if(kw.startsWith(w, i)){
+        units.push('(?:' + SEM_MAP[w] + '|' + escRe(w) + ')');
+        i += w.length; matched = true; break;
+      }
+    }
+    if(!matched){ units.push(escRe(kw[i])); i++; }
+  }
+  return units;
+}
+function execAll(re, t, limit){
+  const ranges = [];
+  let m, guard = 0;
+  re.lastIndex = 0;
+  while((m = re.exec(t)) && guard++ < limit){
+    if(m[0].length === 0){ re.lastIndex++; continue; }
+    ranges.push({idx:m.index, len:m[0].length});
+    re.lastIndex = m.index + m[0].length;
+  }
+  return ranges;
+}
+/* 模糊匹配：①精确子串 ①b语义无间隔 ②字符间允许0-3个任意字符 ③分词AND */
+/* 原子术语表：并列类别词，不参与分词拆分（搜「穿透伤害」不命中「物理伤害」） */
+const ATOM_WORDS = ['物理范围伤害','物理伤害','魔法伤害','穿透伤害','范围伤害','远程伤害','持续伤害','灵感伤害','百分比伤害','真实伤害','固定伤害','协同伤害','反弹伤害','穿透易伤','冰火易伤','火属性','冰属性','雷属性','沙属性','暗属性','光属性','物理护盾','魔法护盾','属性减益','属性增益','生命流失','能量反噬'];
+function isAtom(kw){ return ATOM_WORDS.some(a=>kw.includes(a)); }
+
+function findMatches(text, kw){
+  if(!kw || !text) return [];
+  const t = String(text), tl = t.toLowerCase(), k = kw.toLowerCase();
+  // ① 精确
+  let ranges = [];
+  let i = tl.indexOf(k);
+  while(i >= 0){ ranges.push({idx:i, len:kw.length}); i = tl.indexOf(k, i+kw.length); }
+  if(ranges.length) return ranges;
+  const sem = hasSem(kw);
+  // ①b 语义无间隔（如「百分比」命中「10%」）
+  if(sem){
+    ranges = execAll(new RegExp(buildUnits(kw).join(''), 'gi'), t, 20);
+    if(ranges.length) return ranges;
+  }
+  // ② 近距离模糊（关键词≥3字）
+  if(kw.length >= 3){
+    ranges = execAll(new RegExp(buildUnits(kw).join('[\\s\\S]{0,3}?'), 'gi'), t, 20);
+    if(ranges.length) return ranges;
+  }
+  // ③ 分词 AND：原子术语不拆分（避免「穿透伤害」拆成「穿透」+「伤害」误命中「物理伤害」）
+  if(isAtom(kw)) return [];
+  let segsList = [];
+  const segs = kw.split(/[的之与和或]/).filter(p=>p.length>=2);
+  if(segs.length >= 2){
+    segsList = [segs];
+  } else if(kw.length >= 4){
+    for(let i=2;i<=kw.length-2;i++) segsList.push([kw.slice(0,i), kw.slice(i)]);
+  }
+  for(const ss of segsList){
+    let all = [], ok = true;
+    for(const seg of ss){
+      const rs = findMatches(t, seg);
+      if(!rs.length){ ok = false; break; }
+      all = all.concat(rs);
+    }
+    if(ok){ all.sort((a,b)=>a.idx-b.idx); return all; }
+  }
+  return [];
+}
+function findMatch(text, kw){
+  const r = findMatches(text, kw);
+  return r.length ? r[0] : null;
+}
+/* 匹配级别：3=精确子串 2=语义 1=近距离模糊 0.5=分词AND 0=无 */
+function matchLevel(text, kw){
+  if(!kw || !text) return 0;
+  const t = String(text), tl = t.toLowerCase(), k = kw.toLowerCase();
+  if(tl.includes(k)) return 3;
+  try{
+    if(hasSem(kw) && new RegExp(buildUnits(kw).join(''), 'i').test(t)) return 2;
+    if(kw.length >= 3 && new RegExp(buildUnits(kw).join('[\\s\\S]{0,3}?'), 'i').test(t)) return 1;
+  }catch(e){}
+  return 0.5;
+}
+function hl(text, kw){
+  if(!kw || (Array.isArray(kw) && !kw.length)) return esc(text);
+  const kws = Array.isArray(kw) ? kw : [kw];
+  let parts = [];
+  for(const k of kws){
+    if(!k) continue;
+    const {camp, rest} = parseCamp(k);
+    if(rest) parts = parts.concat(findMatches(text, rest));
+    if(camp) parts = parts.concat(execAll(new RegExp(campRe(camp).source, 'gi'), text, 30));
+    if(!rest && !camp) parts = parts.concat(findMatches(text, k));
+  }
+  if(!parts.length) return esc(text);
+  parts.sort((a,b)=>a.idx-b.idx);
+  let result = '', pos = 0;
+  for(const r of parts){
+    if(r.idx < pos) continue;
+    result += esc(text.slice(pos, r.idx)) + '<mark>' + esc(text.substr(r.idx, r.len)) + '</mark>';
+    pos = r.idx + r.len;
+  }
+  return result + esc(text.slice(pos));
+}
+function snippet(text, kw, len=46){
+  if(!text) return '';
+  const kws = Array.isArray(kw) ? kw : [kw];
+  let m = null;
+  for(const k of kws){
+    if(!k) continue;
+    const {rest} = parseCamp(k);
+    const x = findMatch(text, rest || k);
+    if(x){ m = x; break; }
+  }
+  if(!m) return String(text).slice(0, len) + (text.length>len?'…':'');
+  const start = Math.max(0, m.idx-14);
+  const end = Math.min(text.length, m.idx + m.len + len - 20);
+  return (start>0?'…':'') + text.slice(start, end) + (end<text.length?'…':'');
+}
+
+/* ---------- 搜索 ---------- */
+/* 阵营图标标签 */
+function campIconHtml(camps){
+  return (camps||[]).map(cn=>`<span class="fac"><img src="${DATA.campIcons[cn]||''}" alt="${esc(cn)}" loading="lazy" onerror="this.style.display='none'">${esc(cn)}</span>`).join('');
+}
+function searchOneRole(r, kw){
+  const {camp, rest} = parseCamp(kw);
+  const nameKw = rest || kw;
+  const campHit = (r.c||[]).some(cn=>findMatch(cn, nameKw));
+  if(!camp && (findMatch(r.n, kw) || campHit)) return {hits:[], nameHit:true, score:4};
+  if(camp && campHit && !rest) return {hits:[], nameHit:true, score:4};
+  const hits = [];
+    // 个性（含1-5星各档，含阵营约束）
+    if(r.p){
+      const p = PERSONAS[r.p];
+      if(findMatch(r.p, nameKw) && (!camp || campRe(camp).test((p&&p.d)||'')))
+        hits.push({type:'个性', name:r.p, frag:(p&&p.d)||''});
+      else if(p){
+        const ds = p.ds || {};
+        let hitStar = false;
+        for(let star=5; star>=1; star--){
+          const d = ds[String(star)];
+          if(d && matchWithCamp(d, rest, camp)){
+            hits.push({type:`个性·${star}星`, name:r.p, frag:d});
+            hitStar = true;
+            break;
+          }
+        }
+        // 引用链：个性描述引用的[状态]说明命中关键词（如[共誓之庇]→"跳跃力"）
+        if(!hitStar){
+          const d5 = ds['5'] || p.d || '';
+          for(const rh of refHits(d5, rest, camp))
+            hits.push({type:'个性', name:r.p, frag:rh.frag, viaRef:rh.viaRef});
+        }
+      }
+      // 个性赋予的技能（如潜袭）
+      if(p && p.sk){
+        for(const sn of p.sk){
+          const s2 = SKILLS[sn];
+          if(!s2) continue;
+          if(findMatch(sn, nameKw) && (!camp || campRe(camp).test(s2.d||'')))
+            hits.push({type:'个性技能', name:sn, frag:s2.d, via:r.p});
+          else if(matchWithCamp(s2.d, rest, camp))
+            hits.push({type:'个性技能', name:sn, frag:s2.d, via:r.p});
+          else {
+            for(const rh of refHits(s2.d, rest, camp))
+              hits.push({type:'个性技能', name:sn, frag:rh.frag, via:r.p, viaRef:rh.viaRef});
+          }
+        }
+      }
+    }
+    // 技能（含阵营约束）+ 抉择分支
+    for(const sn of r.s){
+      const s = SKILLS[sn];
+      if(findMatch(sn, nameKw) && (!camp || campRe(camp).test((s&&s.d)||'')))
+        hits.push({type:'技能', name:sn, frag:s?s.d:''});
+      else if(s && matchWithCamp(s.d, rest, camp))
+        hits.push({type:'技能', name:sn, frag:s.d});
+      else if(s){
+        for(const rh of refHits(s.d, rest, camp))
+          hits.push({type:'技能', name:sn, frag:rh.frag, viaRef:rh.viaRef});
+      }
+      // 抉择分支技能也可被搜到
+      if(s && s.ch){
+        for(const bn of s.ch){
+          const b = SKILLS[bn];
+          if(!b) continue;
+          if(findMatch(bn, nameKw) && (!camp || campRe(camp).test(b.d||'')))
+            hits.push({type:'抉择分支', name:bn, frag:b.d, via:sn});
+          else if(matchWithCamp(b.d, rest, camp))
+            hits.push({type:'抉择分支', name:bn, frag:b.d, via:sn});
+          else {
+            for(const rh2 of refHits(b.d, rest, camp))
+              hits.push({type:'抉择分支', name:bn, frag:rh2.frag, via:sn, viaRef:rh2.viaRef});
+          }
+        }
+      }
+    }
+    if(hits.length){
+      // 按匹配度排序：精确>语义>模糊>分词
+      for(const h of hits) h.score = (matchLevel(h.frag, nameKw) || matchLevel(h.name, nameKw)) * (h.viaRef ? 0.9 : 1);
+      hits.sort((a,b)=>(b.score||0)-(a.score||0));
+      return {hits, nameHit:false, score: Math.max(...hits.map(h=>h.score||0))};
+    }
+  
+  return null;
+}
+function searchRoles(kw){
+  const out = [];
+  for(const r of ROLES){
+    const m = searchOneRole(r, kw);
+    if(m) out.push({r, ...m});
+  }
+  return out;
+}
+function searchOneEquip(e, kw){
+  const {camp, rest} = parseCamp(kw);
+  const nameKw = rest || kw;
+  
+    let hit = null;
+    if(findMatch(e.name, nameKw) || findMatch(e.type, nameKw) || findMatch(e.source, nameKw))
+      hit = {frag: e.desc || ''};
+    if(!hit && matchWithCamp(e.desc, rest, camp)) hit = {frag: e.desc};
+    if(!hit){
+      const stars = e.stars || {};
+      for(let star=1; star<=5; star++){
+        const d = stars[String(star)];
+        if(d && matchWithCamp(d, rest, camp)){ hit = {frag: d, star}; break; }
+      }
+    }
+    if(!hit){
+      const rh = refHit(e.desc || '', rest, camp);
+      if(rh) hit = {frag: rh.frag, viaRef: rh.viaRef};
+    }
+    if(!hit){
+      const stars = e.stars || {};
+      for(let star=1; star<=5; star++){
+        const d = stars[String(star)];
+        if(!d) continue;
+        const rh = refHit(d, rest, camp);
+        if(rh){ hit = {frag: rh.frag, star, viaRef: rh.viaRef}; break; }
+      }
+    }
+    if(hit && camp){
+      const allText = [e.desc, ...Object.values(e.stars||{})].join('');
+      if(!campRe(camp).test(allText)) hit = null;
+    }
+    if(hit){
+      const lv = matchLevel(hit.frag, nameKw) || matchLevel(e.name, nameKw) || matchLevel(e.type, nameKw);
+      return {e, hit, score: findMatch(e.name, nameKw) ? 3.5 : lv};
+    }
+  
+  return null;
+}
+function searchEquips(kw){
+  const out = [];
+  for(const e of EQUIPS){
+    const m = searchOneEquip(e, kw);
+    if(m) out.push(m);
+  }
+  out.sort((a,b)=>(b.score||0)-(a.score||0));
+  return out;
+}
+
+/* ===== 布尔检索语法：or / and / char / -排除 / "短语" ===== */
+const OP_OR   = /\s+(?:or|或|\|\|)\s+/i;
+const OP_AND  = /\s+(?:and|且|&&)\s+/i;
+const OP_CHAR = /\s+(?:char|同角色|同角)\s+/i;
+
+function preprocessQuery(raw){
+  let q = raw, phrases = [], negs = [];
+  q = q.replace(/"([^"]+)"/g, (m,p)=>{ phrases.push(p.trim()); return '\u0001'+(phrases.length-1)+'\u0001'; });
+  q = q.replace(/(^|\s)-([^\s]+)/g, (m,sp,w)=>{ negs.push(w); return sp; });
+  return {q: q.trim().replace(/\s+/g,' '), phrases, negs};
+}
+function restorePhrase(t, phrases){
+  return t.replace(/\u0001(\d+)\u0001/g, (m,i)=>phrases[+i] || '');
+}
+/* 优先级：or（低）< and < char（高）；无操作符时空格分隔按 or 处理 */
+function buildQuery(s, phrases){
+  s = (s||'').trim();
+  if(!s) return {op:'term', term:''};
+  for(const pair of [[OP_OR,'or'],[OP_AND,'and'],[OP_CHAR,'char']]){
+    const re = pair[0];
+    if(re.test(s)){
+      const parts = s.split(re).map(p=>p.trim()).filter(Boolean);
+      if(parts.length > 1) return {op: pair[1], terms: parts.map(p=>buildQuery(p, phrases))};
+    }
+  }
+  const words = s.split(/\s+/).filter(Boolean);
+  if(words.length > 1) return {op:'or', terms: words.map(w=>({op:'term', term: restorePhrase(w, phrases)}))};
+  return {op:'term', term: restorePhrase(s, phrases)};
+}
+function collectTerms(node){
+  if(!node) return [];
+  if(node.op === 'term') return node.term ? [node.term] : [];
+  let out = [];
+  for(const t of node.terms) out = out.concat(collectTerms(t));
+  return [...new Set(out)];
+}
+/* 角色级布尔求值 */
+function evalRoleNode(node, r){
+  if(node.op === 'term') return node.term ? searchOneRole(r, node.term) : null;
+  if(node.op === 'or'){
+    let m = null;
+    for(const t of node.terms){
+      const x = evalRoleNode(t, r);
+      if(!x) continue;
+      if(!m) m = {hits:[...x.hits], nameHit:x.nameHit, score:x.score};
+      else {
+        m.hits = m.hits.concat(x.hits);
+        m.score = Math.max(m.score||0, x.score||0) + 0.5;
+        m.nameHit = m.nameHit || x.nameHit;
+      }
+    }
+    return m;
+  }
+  if(node.op === 'and'){
+    /* 技能级 AND：同一技能（同 type+name）需命中所有词条 */
+    const ms = node.terms.map(t=>evalRoleNode(t, r));
+    if(ms.some(x=>!x)) return null;
+    if(ms.every(x=>x.nameHit)) return {hits:[], nameHit:true, score:4};
+    const keyOf = h => h.type + '|' + h.name;
+    const maps = ms.map(x=>{ const mp = new Map(); for(const h of x.hits){ const k = keyOf(h); if(!mp.has(k)) mp.set(k, h); } return mp; });
+    const common = [...maps[0].keys()].filter(k=>maps.every(mp=>mp.has(k)));
+    if(!common.length) return null;
+    const hits = common.map(k=>{
+      const parts = maps.map(mp=>mp.get(k));
+      const base = Object.assign({}, parts[0]);
+      const frags = [...new Set(parts.map(p=>p.frag).filter(Boolean))];
+      base.frag = frags.join(' … ');
+      base.score = 3;
+      return base;
+    });
+    return {hits, nameHit:false, score:3};
+  }
+  if(node.op === 'char'){
+    /* 角色级 AND：各词条可在不同技能命中 */
+    const ms = node.terms.map(t=>evalRoleNode(t, r));
+    if(ms.some(x=>!x)) return null;
+    let hits = [];
+    for(const x of ms) hits = hits.concat(x.hits);
+    return {hits, nameHit: ms.every(x=>x.nameHit), score:2.5};
+  }
+  return null;
+}
+/* 装备级布尔求值（装备为单文本，and/char 等价于全部命中） */
+function evalEquipNode(node, e){
+  if(node.op === 'term') return node.term ? searchOneEquip(e, node.term) : null;
+  if(node.op === 'or'){
+    for(const t of node.terms){ const x = evalEquipNode(t, e); if(x) return x; }
+    return null;
+  }
+  const ms = node.terms.map(t=>evalEquipNode(t, e));
+  if(ms.some(x=>!x)) return null;
+  const frags = [...new Set(ms.map(x=>x.frag).filter(Boolean))];
+  const base = Object.assign({}, ms[0]);
+  base.frag = frags.join(' … ');
+  return base;
+}
+function roleAllText(r){
+  const parts = [r.n, r.p||''];
+  for(const sn of r.s){
+    const s = SKILLS[sn];
+    if(s){ parts.push(sn, s.d||''); if(s.ch) for(const bn of s.ch){ const b = SKILLS[bn]; if(b) parts.push(bn, b.d||''); } }
+  }
+  if(r.p && PERSONAS[r.p]){ const p = PERSONAS[r.p]; parts.push(p.d||'', ...Object.values(p.ds||{})); }
+  return parts.join('\n');
+}
+function equipAllText(e){
+  return [e.name, e.type, e.source||'', e.desc||'', ...Object.values(e.stars||{})].join('\n');
+}
+function searchAll(raw){
+  const {q, phrases, negs} = preprocessQuery(raw);
+  const tree = buildQuery(q, phrases);
+  const roles = [], equips = [];
+  for(const r of ROLES){
+    const m = evalRoleNode(tree, r);
+    if(!m) continue;
+    if(negs.length && negs.some(n=>findMatch(roleAllText(r), n))) continue;
+    roles.push({r, ...m});
+  }
+  for(const e of EQUIPS){
+    const m = evalEquipNode(tree, e);
+    if(!m) continue;
+    if(negs.length && negs.some(n=>findMatch(equipAllText(e), n))) continue;
+    const sc = findMatch(e.name, q) ? 3.5 : (m.score || 1);
+    equips.push({e, hit:m, score:sc});
+  }
+  equips.sort((a,b)=>(b.score||0)-(a.score||0));
+  return {roles, equips, terms: collectTerms(tree)};
+}
+
+function doSearch(){
+  const kw = $('q').value.trim();
+  keyword = kw;
+  view = 'list';
+  if(!kw){ queryTerms = []; renderHome(); return; }
+  const res = searchAll(kw);
+  queryTerms = res.terms;
+  lastRoles = res.roles;
+  lastEquips = res.equips;
+  renderResults();
+}
+
+function renderResults(){
+  const kw = keyword;
+  const hlK = queryTerms.length ? queryTerms : (kw ? [kw] : []);
+  const roles = applyRoleFilters().sort((a,b)=>(b.score||0)-(a.score||0));
+  let html = filterBarHtml();
+  // 中括号状态介绍（仅单一检索词时展示）
+  const single = hlK.length === 1 ? hlK[0] : '';
+  const bkTxt = single && DATA.bracketInfo && DATA.bracketInfo[single];
+  let bkSugs = [];
+  if(single && !bkTxt && DATA.bracketInfo){
+    bkSugs = Object.keys(DATA.bracketInfo).filter(k=>DATA.bracketInfo[k].includes(single));
+    // 排序：完全等于 > 名称含关键词且无符号前缀 > 名称含关键词 > 仅说明含关键词；同级按名称长度
+    const rank = k => k === single ? 0 : (k.includes(single) ? (/^[▲▼▽×]/.test(k) ? 2 : 1) : 3);
+    bkSugs.sort((a,b)=> rank(a) - rank(b) || a.length - b.length);
+  }
+  if(bkTxt){
+    html += `<div class="bkinfo">${bracketLink(hl(bkTxt,hlK))}</div>`;
+  } else if(bkSugs.length){
+    const show = bkSugs.slice(0, 5);
+    for(const k of show){
+      html += `<div class="bkinfo">${bracketLink(hl(DATA.bracketInfo[k],hlK))} <span class="fnote">← 中括号状态「${esc(k)}」</span></div>`;
+    }
+    if(bkSugs.length > show.length){
+      html += `<div class="fnote" style="margin:4px 0 10px">…等共 ${bkSugs.length} 个中括号状态命中「${esc(single)}」</div>`;
+    }
+  }
+  if(filter==='all' || filter==='role'){
+    html += `<div class="sect-title">角色 <span class="badge">${roles.length}</span>${(fS.w||fS.camps.length||fS.ht)?`<span class="fnote">（已筛选，原 ${lastRoles.length}）</span>`:''}</div>`;
+    if(!roles.length) html += `<div class="empty">${kw?`没有角色命中「${esc(kw)}」`:'没有角色'}${(fS.w||fS.camps.length||fS.ht)?'（当前筛选条件下）':''}</div>`;
+    for(const {r, hits, nameHit} of roles){
+      let hitHtml = '';
+      if(nameHit){
+        hitHtml = `<div class="hit"><b>角色名称命中</b></div>`;
+      } else {
+        const rIdx = ROLES.indexOf(r);
+        const show = hits.map(h => {
+          const icon = DATA.skillIcons && DATA.skillIcons[h.name];
+          const skArg = JSON.stringify(h.name||'').replace(/"/g,'&quot;');
+          const clickable = h.type !== '个性' && h.type.indexOf('个性·') !== 0;
+          return `<div class="hit${clickable?' hit-click':''}"${clickable?` onclick="event.stopPropagation();showRole(${rIdx},${skArg})"`:''}>`
+            + `${icon?`<img class="sicon-sm" src="${icon}" loading="lazy" onerror="this.style.display='none'">`:''}`
+            + `${campTagHtml(h.frag)}${groupHitTag(h.frag,hlK[0]||'')}<b>[${h.type}] ${hl(h.name,hlK)}</b>`
+            + `${h.via?`<span class="via">← ${esc(h.via)}</span>`:''}${h.viaRef?`<span class="via">⟲ 经[${esc(h.viaRef)}]关联</span>`:''}`
+            + `：${bracketLink(hl(h.frag,hlK))}</div>`;
+        }).join('');
+        hitHtml = show;
+      }
+      html += `<div class="card" onclick="showRole(${ROLES.indexOf(r)})">
+        <div class="row1">${r.ic?`<img class="ravatar" src="${r.ic}" loading="lazy" onerror="this.style.display='none'">`:''}<span class="name">${hl(r.n,hlK)}</span>
+        ${r.ra?`<span class="tag gold">${esc(r.ra)}</span>`:''}
+        ${r.w?`<span class="tag gray">${esc(r.w)}</span>`:''}
+        </div>
+        <div class="facs">${campIconHtml(r.c)}${r.p?`<span class="tag">个性：${esc(r.p)}</span>`:''}</div>
+        <div class="hits">${hitHtml}</div></div>`;
+    }
+  }
+  if(filter==='all' || filter==='equip'){
+    const equips = applyEquipFilters();
+    html += `<div class="sect-title">装备 <span class="badge">${equips.length}</span>${fS.w?`<span class="fnote">（已筛选，原 ${lastEquips.length}）</span>`:''}</div>`;
+    if(!equips.length) html += `<div class="empty">${kw?`没有装备命中「${esc(kw)}」`:'没有装备'}${fS.w?'（当前筛选条件下）':''}</div>`;
+    for(const {e, hit} of equips){
+      const starTag = hit.star ? `<span class="tag gold">${hit.star}星命中</span>` : '';
+      html += `<div class="card" onclick="showEquip(${EQUIPS.indexOf(e)})">
+        <div class="row1"><span class="name">${hl(e.name,hlK)}</span>
+        <span class="tag gray">${esc(e.type)}</span>${starTag}</div>
+        <div class="hits"><div class="hit">${hit.viaRef?`<span class="via">⟲ 经[${esc(hit.viaRef)}]关联</span>`:''}${bracketLink(hl(hit.frag,hlK))}</div></div></div>`;
+    }
+  }
+  $('main').innerHTML = html;
+  window.scrollTo({top:0});
+  $('backBtn').style.display = 'none';
+}
+
+/* 点击标题：清空搜索与筛选，回到无搜索结果的首页 */
+function goHome(){
+  keyword = ''; queryTerms = []; lastRoles = []; lastEquips = [];
+  fS = {w:'', camps:[], ht:''};
+  filter = 'all';
+  const q = $('q'); if(q){ q.value = ''; }
+  try{ hideBkTipNow(); }catch(e){}
+  renderHome();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function renderHome(){
+  const hot = ['冰冻','治疗','反击','召唤','护盾','暴击','燃烧','传送','生命汲取','先制'];
+  // 浏览模式：全量数据 + filter
+  lastRoles = ROLES.map(r=>({r, hits:[], nameHit:true, score:0}));
+  lastEquips = EQUIPS.map(e=>({e, hit:{frag:e.desc||''}, score:0}));
+  const hasF = fS.w || fS.camps.length;
+  $('backBtn').style.display = 'none';
+  if(!hasF){
+    $('main').innerHTML = `<div class="empty">输入关键词开始搜索，或用下方筛选浏览全部图鉴<br>支持搜索角色的<b>技能描述</b>、<b>个性描述</b>与<b>装备效果</b>
+      <div class="hot">${hot.map(h=>`<button onclick="quick('${h}')">${h}</button>`).join('')}</div>
+      <div class="ex-wrap">
+        <div class="ex-title">🔍 检索规则示例（点击直接搜索）</div>
+        <div class="ex-row"><span class="ex-tag">or 或</span><button class="ex-btn" onclick="quick('治疗 or 召唤')">治疗 or 召唤</button><span class="ex-desc">命中任一即可</span></div>
+        <div class="ex-row"><span class="ex-tag">and 同技能</span><button class="ex-btn" onclick="quick('治疗 and 驱散')">治疗 and 驱散</button><span class="ex-desc">同一个技能同时满足两个词条</span></div>
+        <div class="ex-row"><span class="ex-tag">char 同角色</span><button class="ex-btn" onclick="quick('治疗 char 召唤')">治疗 char 召唤</button><span class="ex-desc">同一角色具备两个词条（可不同技能）</span></div>
+        <div class="ex-row"><span class="ex-tag">- 排除</span><button class="ex-btn" onclick="quick('治疗 -敌方')">治疗 -敌方</button><span class="ex-desc">剔除包含「敌方」的结果</span></div>
+        <div class="ex-row"><span class="ex-tag">" " 短语</span><button class="ex-btn" onclick="quick('&quot;持续2回合&quot;')">&quot;持续2回合&quot;</button><span class="ex-desc">精确连续匹配</span></div>
+        <div class="ex-row"><span class="ex-tag">阵营约束</span><button class="ex-btn" onclick="quick('驱散敌方增益')">驱散敌方增益</button><span class="ex-desc">我方/敌方 作为阵营条件</span></div>
+        <div class="ex-row"><span class="ex-tag">组合</span><button class="ex-btn" onclick="quick('禁增益 or 驱散')">禁增益 or 驱散</button><span class="ex-desc">符号语义与布尔规则可混用</span></div>
+      </div></div>`
+      + filterBarHtml();
+    return;
+  }
+  renderResults();
+}
+function quick(k){ $('q').value = k; doSearch(); }
+
+/* ---------- 详情 ---------- */
+function wikiUrl(kind, name){
+  return 'https://wiki.biligame.com/llzj/' + encodeURIComponent(kind + '/' + name);
+}
+let savedScroll = 0;
+function showRole(idx, focusSkill){
+  if(view !== 'detail') savedScroll = window.scrollY;
+  const r = ROLES[idx]; view = 'detail';
+  let html = `<div class="detail">
+    <button class="back" onclick="back()">← 返回结果</button>
+    <h2>${r.ic?`<img class="ravatar-lg" src="${r.ic}" loading="lazy" onerror="this.style.display='none'">`:''}${esc(r.n)} ${r.ra?`<span class="tag gold">${esc(r.ra)}</span>`:''} ${r.w?`<span class="tag gray">${esc(r.w)}</span>`:''}</h2>
+    <div class="facs" style="margin:6px 0 2px">${campIconHtml(r.c)}</div>
+    <a class="wiki-link" href="${r.url}" target="_blank">查看 BWIKI 页面 ↗</a>`;
+  if(r.p){
+    const p = PERSONAS[r.p];
+    const ds = (p && p.ds) || {};
+    const pTags = campTagHtml(Object.values(ds).join('') || (p&&p.d) || '');
+    html += `<div class="block"><h3>个性 · <a class="plink" onclick="bkSearch('${esc(r.p).replace(/'/g,"\\'")}')">${esc(r.p)}</a> <span class="fnote">（点击查看拥有此个性的角色）</span> ${pTags}</h3>`;
+    if(p && p.sk && p.sk.length){
+      html += `<div class="fnote grant-title">🎯 个性赋予技能</div>`;
+      for(const sn of p.sk){
+        const s2 = SKILLS[sn];
+        if(!s2) continue;
+        const desc = bracketLink(s2.d || '');
+        html += `<div class="skill-item ps-item"><div class="skill-head" onclick="this.parentNode.classList.toggle('open')">`
+          + `${DATA.skillIcons && DATA.skillIcons[sn] ? `<img class="sicon" src="${DATA.skillIcons[sn]}" loading="lazy" onerror="this.style.display='none'">` : ``}`
+          + `<span class="sname">${hl(sn,keyword)}</span>${s2.t ? `<span class="tag">${esc(s2.t)}</span>` : ``}`
+          + `<span class="chev">▸</span></div>`
+          + `<div class="skill-body"><div class="desc">${desc}</div></div></div>`;
+      }
+    }
+    const starNames = ['','一星','二星','三星','四星','五星'];
+    for(let star=5; star>=1; star--){
+      const d = ds[String(star)];
+      if(!d) continue;
+      html += `<div class="star-row"><span class="star-label${star===5?' max':''}">${starNames[star]}</span>
+        <div class="desc">${bracketLink(hl(d,keyword))}</div></div>`;
+    }
+    html += `<a class="wiki-link" href="${wikiUrl('个性',r.p)}" target="_blank">个性 BWIKI ↗</a></div>`;
+  }
+  html += `<div class="block"><h3>技能（${r.s.length}）</h3>`;
+  for(const sn of r.s){
+    const s = SKILLS[sn] || {};
+    const tags = [
+      s.t?`<span class="tag">${esc(s.t)}</span>`:'',
+      s.c?`<span class="tag gray">消耗 ${esc(s.c)}</span>`:'',
+      s.cd?`<span class="tag gray">冷却 ${esc(s.cd)}</span>`:'',
+      s.r?`<span class="tag gray">射程 ${esc(s.r)}</span>`:'',
+      s.a?`<span class="tag gray">范围 ${esc(s.a)}</span>`:'',
+    ].join('');
+    html += `<div class="skill-item" id="sk-${idx}-${r.s.indexOf(sn)}">
+      <div class="skill-head" onclick="this.parentNode.classList.toggle('open')">
+        ${DATA.skillIcons&&DATA.skillIcons[sn]?`<img class="sicon" src="${DATA.skillIcons[sn]}" loading="lazy" onerror="this.style.display='none'">`:''}<span class="sname">${hl(sn,keyword)}</span>${campTagHtml(s.d||'')}${tags}${s.ch?'<span class="tag choice">抉择</span>':''}<span class="arrow">▶</span></div>
+      <div class="skill-body"><div class="skill-tags">${(s.rs&&s.rs.length)?`<div class="relrow"><span class="flabel">关联技能</span>${s.rs.map(x=>`<a class="bk" onclick="event.stopPropagation();bkSearch('${x.replace(/'/g,"\\'")}')">${esc(x)}</a>`).join('')}</div>`:''}${(s.rr&&s.rr.length)?`<div class="relrow"><span class="flabel">关联角色</span>${s.rr.map(x=>{const ri=ROLES.findIndex(rr=>rr.n===x);return `<a class="bk" onclick="event.stopPropagation();${ri>=0?`showRole(${ri})`:`bkSearch('${x.replace(/'/g,"\\'")}')`}">${esc(x)}</a>`;}).join('')}</div>`:''}</div>
+        <div class="desc">${bracketLink(hl(s.d||'（暂无描述）',keyword))}</div>
+        ${s.ch?`<div class="branches"><div class="br-title">▸ 抉择分支（${s.ch.length}）</div>${s.ch.map(bn=>{
+          const b = SKILLS[bn]||{};
+          return `<div class="br-item">${DATA.skillIcons&&DATA.skillIcons[bn]?`<img class="sicon" src="${DATA.skillIcons[bn]}" loading="lazy" onerror="this.style.display='none'">`:''}<b>${hl(bn,keyword)}</b><span class="tag gray">${esc(b.t||'')}</span><div class="desc">${bracketLink(hl(b.d||'',keyword))}</div></div>`;
+        }).join('')}</div>`:''}
+        <a class="wiki-link" href="${wikiUrl('技能图鉴库',sn)}" target="_blank">技能 BWIKI ↗</a>
+      </div></div>`;
+  }
+  html += `</div></div>`;
+  $('main').innerHTML = html;
+  $('backBtn').style.display = 'flex';
+  // 指定技能：展开 + 滚动定位 + 高亮
+  if(focusSkill){
+    const target = [...document.querySelectorAll('.skill-item')].find(el=>{
+      const n = el.querySelector('.sname');
+      return n && n.textContent.trim() === focusSkill;
+    });
+    if(target){
+      target.classList.add('open','focus-flash');
+      requestAnimationFrame(()=>{
+        const rect = target.getBoundingClientRect();
+        const y = rect.top + window.scrollY - window.innerHeight * 0.28;
+        window.scrollTo({top: Math.max(0,y), behavior:'smooth'});
+      });
+      return;
+    }
+  }
+  window.scrollTo({top:0});
+  // 自动展开命中的技能（含模糊匹配）
+  if(keyword){
+    document.querySelectorAll('.skill-item').forEach(el=>{
+      if(findMatch(el.textContent, keyword)) el.classList.add('open');
+    });
+  }
+}
+function showEquip(idx){
+  if(view !== 'detail') savedScroll = window.scrollY;
+  const e = EQUIPS[idx]; view = 'detail';
+  const stars = e.stars || {};
+  const starNames = ['','一星','二星','三星','四星','五星'];
+  let starHtml = '';
+  for(let star=5; star>=1; star--){
+    const d = stars[String(star)];
+    if(!d) continue;
+    starHtml += `<div class="star-row"><span class="star-label${star===5?' max':''}">${starNames[star]}</span>
+      <div class="desc">${bracketLink(hl(d,keyword))}</div></div>`;
+  }
+  if(!starHtml && e.desc) starHtml = `<div class="desc">${bracketLink(hl(e.desc,keyword))}</div>`;
+  const allEqText = [e.desc, ...Object.values(stars)].join('');
+  $('main').innerHTML = `<div class="detail">
+    <button class="back" onclick="back()">← 返回结果</button>
+    <h2>${esc(e.name)} <span class="tag gray">${esc(e.type)}</span>${campTagHtml(allEqText)}</h2>
+    <div class="meta">来源：${esc(e.source||'—')}${e.fit?` · 适合：${esc(e.fit)}`:''}</div>
+    ${e.flavor?`<div class="block"><h3>装备描述</h3><div class="desc flavor">${esc(e.flavor)}</div></div>`:''}
+    <div class="block"><h3>各星级效果</h3>${starHtml}</div>
+    <a class="wiki-link" href="${e.url}" target="_blank">查看 BWIKI 页面 ↗</a>
+  </div>`;
+  window.scrollTo({top:0});
+  $('backBtn').style.display = 'flex';
+}
+function back(){
+  view = 'list';
+  $('backBtn').style.display = 'none';
+  if(keyword) doSearch(); else renderHome();
+  requestAnimationFrame(()=>window.scrollTo({top: savedScroll || 0}));
+}
+
+/* ---------- 事件 ---------- */
+$('q').addEventListener('input', ()=>{ if(!$('q').value.trim()) renderHome(); });
+$('q').addEventListener('keydown', e=>{ if(e.key==='Enter') doSearch(); });
+document.querySelectorAll('.chip').forEach(c=>c.addEventListener('click',()=>{
+  document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+  c.classList.add('on'); filter = c.dataset.f;
+  if(keyword) doSearch();
+}));
+window.addEventListener('scroll',()=>{
+  $('backTop').style.display = window.scrollY>300 ? 'block':'none';
+  hideBkTipNow();
+});
+/* 状态浮层事件：悬停显示 / 点击显示 / 点空白关闭 */
+document.addEventListener('mouseover', e=>{
+  const t = e.target;
+  if(!t || !t.closest) return;
+  const bk = t.closest('.bk');
+  if(bk){ showBkTip(bk, bk.dataset.bk); return; }
+  if(t.closest('#bkTip')) clearTimeout(bkTipTimer);
+});
+document.addEventListener('mouseout', e=>{
+  const t = e.target;
+  if(!t || !t.closest) return;
+  if(t.closest('.bk') || t.closest('#bkTip')){
+    const to = e.relatedTarget;
+    if(to && to.closest && (to.closest('.bk') || to.closest('#bkTip'))) return;
+    hideBkTip();
+  }
+});
+document.addEventListener('click', e=>{
+  const t = e.target;
+  if(!t || !t.closest) return;
+  const bk = t.closest('.bk');
+  if(bk){ e.stopPropagation(); e.preventDefault(); showBkTip(bk, bk.dataset.bk); return; }
+  if(!t.closest('#bkTip')) hideBkTipNow();
+});
+renderHome();
+</script>
+</body>
+</html>

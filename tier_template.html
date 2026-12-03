@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>铃兰之剑 夯拉模拟器</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#0f1420;color:#e8ecf5;font-family:-apple-system,BlinkMacSystemFont,"HarmonyOS Sans","PingFang SC","Microsoft YaHei",sans-serif;
+  display:flex;flex-direction:column;user-select:none;-webkit-user-select:none}
+header{flex:none;display:flex;align-items:center;gap:10px;padding:10px 14px;background:linear-gradient(135deg,#1b2436,#243149);
+  border-bottom:1px solid rgba(255,255,255,.1);flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:700;letter-spacing:.5px;white-space:nowrap}
+header h1 .em{filter:saturate(1.2)}
+.toolbar{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+.tbtn{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;
+  padding:6px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s}
+.tbtn:hover{background:rgba(255,255,255,.16)}
+.tbtn:active{transform:scale(.97)}
+.tbtn.primary{background:#3b5bdb;border-color:#3b5bdb}
+.tbtn.danger{border-color:rgba(224,80,63,.6);color:#ff9b8f}
+
+.layout{flex:1;display:flex;gap:10px;padding:10px;min-height:0}
+
+/* 左侧角色池 */
+.pool{width:296px;flex:none;display:flex;flex-direction:column;background:#161d2c;border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;min-height:0;overflow:hidden}
+.pool-head{flex:none;padding:9px 10px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;gap:8px;align-items:center}
+.pool-head input{flex:1;min-width:0;background:#0d1220;border:1px solid rgba(255,255,255,.14);color:#e8ecf5;
+  border-radius:8px;padding:6px 10px;font-size:13px;font-family:inherit;outline:none}
+.pool-head input:focus{border-color:#4a7de8}
+.pool-count{font-size:11.5px;color:#8b96ad;white-space:nowrap}
+.pool-grid{flex:1;overflow-y:auto;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:7px;align-content:start;
+  overscroll-behavior:contain}
+.pool-grid::-webkit-scrollbar,.tier-row .slots::-webkit-scrollbar{width:6px;height:6px}
+.pool-grid::-webkit-scrollbar-thumb,.tier-row .slots::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
+.pool-empty{grid-column:1/-1;text-align:center;color:#6b7689;font-size:12.5px;padding:24px 8px;line-height:1.8}
+
+/* 角色卡 */
+.rc{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:#1e2739;
+  border:1px solid rgba(255,255,255,.1);border-radius:9px;padding:5px 3px 4px;cursor:grab;touch-action:none;
+  transition:transform .12s,border-color .12s,background .12s}
+.rc:hover{border-color:rgba(120,170,255,.5);background:#243046}
+.rc:active{cursor:grabbing}
+.rc.dragging{opacity:.35;transform:scale(.94)}
+.rc img{width:100%;aspect-ratio:128/160;object-fit:contain;image-rendering:pixelated;pointer-events:none;display:block}
+.rc .rc-n{font-size:10.5px;line-height:1.25;color:#c8d2e4;text-align:center;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.rc .rc-star{position:absolute;top:1px;right:1px;background:rgba(240,190,60,.95);color:#2a1e00;font-size:9px;
+  font-weight:800;border-radius:5px;padding:1px 3px;line-height:1.25;pointer-events:none;box-shadow:0 1px 4px rgba(0,0,0,.45);
+  letter-spacing:-.2px}
+
+/* 装备卡（无图） */
+.rc-eq{background:linear-gradient(160deg,#2a3448,#1a2233)}
+.rc-eq .eq-badge{width:40px;height:40px;border-radius:11px;background:rgba(240,190,60,.16);
+  color:#f0be3c;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(240,190,60,.35);line-height:1.1;text-align:center;padding:2px}
+.rc-eq .rc-n{font-size:10px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  overflow:hidden;line-height:1.2;padding:0 2px}
+.rc-eq img{width:74%;aspect-ratio:1;object-fit:contain;margin-top:6%;pointer-events:none;display:block;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.mode-switch{display:flex;gap:0;background:rgba(0,0,0,.28);border-radius:9px;padding:2px;margin-right:4px}
+.mode-switch button{border:none;background:transparent;color:#9aa6bd;font-size:12.5px;font-weight:700;
+  padding:5px 13px;border-radius:7px;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.mode-switch button.on{background:#3b5bdb;color:#fff;box-shadow:0 2px 8px rgba(59,91,219,.45)}
+
+/* 右侧排行榜 */
+.tiers{flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px;overscroll-behavior:contain}
+.tiers::-webkit-scrollbar{width:7px}
+.tiers::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:4px}
+.tier-row{display:flex;align-items:stretch;background:#161d2c;border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;overflow:hidden;min-height:96px;transition:border-color .15s,box-shadow .15s}
+.tier-row.hover{border-color:#5b8cf0;box-shadow:0 0 0 2px rgba(91,140,240,.28) inset}
+.tier-label{flex:none;width:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 4px;position:relative}
+.tier-label .tl-name{font-size:17px;font-weight:800;letter-spacing:.5px;text-shadow:0 1px 3px rgba(0,0,0,.35);
+  cursor:pointer;padding:0 4px;border-radius:5px}
+.tier-label .tl-name:hover{background:rgba(255,255,255,.14)}
+.tier-label .tl-desc{font-size:9.5px;line-height:1.3;color:rgba(255,255,255,.92);text-align:center;
+  max-height:3.9em;overflow:hidden;cursor:pointer;padding:1px 3px;border-radius:4px;
+  word-break:break-all;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tier-label .tl-desc:hover{background:rgba(255,255,255,.14)}
+.tier-label .tl-desc.placeholder{opacity:.55;font-style:italic}
+.tier-label .tl-del{position:absolute;top:3px;right:3px;width:17px;height:17px;border-radius:50%;border:none;
+  background:rgba(0,0,0,.35);color:#fff;font-size:11px;line-height:1;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;opacity:.55}
+.tier-label .tl-del:hover{opacity:1;background:#c0392b}
+.tier-row .slots{flex:1;display:flex;flex-wrap:wrap;gap:7px;padding:8px;align-content:flex-start;min-width:0}
+.tier-row .slots .rc{width:66px;flex:none}
+.slot-hint{color:#5d6a80;font-size:12px;display:flex;align-items:center;padding:4px 6px;pointer-events:none}
+
+/* 导出比例弹窗 */
+#ratioPop{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:10001;display:none;
+  align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.rp-box{background:#1e2739;border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:18px 20px;
+  box-shadow:0 20px 50px rgba(0,0,0,.65);width:min(360px,90vw)}
+.rp-title{font-size:14.5px;font-weight:700;color:#fff;margin-bottom:13px;text-align:center;letter-spacing:.3px}
+.rp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.rp-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:10px;
+  padding:11px 4px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1.25;
+  display:flex;flex-direction:column;align-items:center;gap:2px;transition:background .15s,border-color .15s}
+.rp-btn:hover{background:rgba(59,91,219,.4);border-color:#5b8cf0}
+.rp-btn:active{transform:scale(.97)}
+.rp-sub{font-size:10px;font-weight:400;opacity:.62}
+
+/* 拖拽幽灵 */
+.ghost{position:fixed;z-index:9999;pointer-events:none;width:72px;transform:translate(-50%,-50%) scale(1.08);
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.6));opacity:.95}
+.ghost img{width:100%;image-rendering:pixelated;display:block}
+body.drag-active{cursor:grabbing}
+body.drag-active .pool,body.drag-active .tiers{overflow:hidden}
+
+/* 星级弹窗 */
+#starPop{position:fixed;z-index:10000;display:none;background:#1e2739;border:1px solid rgba(255,255,255,.2);
+  border-radius:12px;padding:10px 12px;box-shadow:0 12px 34px rgba(0,0,0,.6)}
+#starPop .sp-title{font-size:12px;color:#9aa6bd;margin-bottom:7px;text-align:center;max-width:190px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#starPop .sp-row{display:flex;gap:6px;justify-content:center}
+#starPop .sp-btn{width:32px;height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.06);color:#f0c040;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+#starPop .sp-btn.on{background:#f0be3c;color:#2a1e00;border-color:#f0be3c}
+#starPop .sp-clear{margin-top:7px;width:100%;border:none;background:rgba(255,255,255,.08);color:#c8d2e4;
+  border-radius:7px;padding:5px;font-size:12px;cursor:pointer;font-family:inherit}
+
+/* 窄屏（竖屏平板/手机）：上下布局 */
+@media (max-width:860px){
+  .layout{flex-direction:column;padding:8px;gap:8px}
+  .pool{width:auto;height:36vh;min-height:180px;order:2}
+  .tiers{order:1;min-height:0}
+  .tier-row{min-height:86px}
+  .tier-row .slots .rc{width:58px}
+  header h1{font-size:14.5px}
+  .tbtn{padding:5px 10px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="em">⚔️</span> 铃兰之剑 夯拉模拟器</h1>
+  <div class="toolbar">
+    <div class="mode-switch">
+      <button id="modeRole" class="on" onclick="switchMode('role')">角色榜</button>
+      <button id="modeEq" onclick="switchMode('eq')">专武榜</button>
+    </div>
+    <button class="tbtn primary" onclick="addTier()">+ 添加 T 度</button>
+    <button class="tbtn" onclick="openRatio()">导出图片</button>
+    <button class="tbtn" onclick="exportJSON()">JSON</button>
+    <button class="tbtn" onclick="resetAll()">重置</button>
+  </div>
+</header>
+<div class="layout">
+  <aside class="pool">
+    <div class="pool-head">
+      <input id="poolSearch" placeholder="搜索角色…" autocomplete="off">
+      <span class="pool-count" id="poolCount"></span>
+    </div>
+    <div class="pool-grid" id="poolList"></div>
+  </aside>
+  <main class="tiers" id="tierList"></main>
+</div>
+<div id="starPop"></div>
+<div id="ratioPop" onclick="if(event.target===this)closeRatio()">
+  <div class="rp-box">
+    <div class="rp-title">选择导出图片比例</div>
+    <div class="rp-grid">
+      <button class="rp-btn" onclick="exportWithRatio(null)">自适应<span class="rp-sub">按内容高度</span></button>
+      <button class="rp-btn" onclick="exportWithRatio(1)">1:1<span class="rp-sub">正方形</span></button>
+      <button class="rp-btn" onclick="exportWithRatio(4/3)">4:3<span class="rp-sub">横版</span></button>
+      <button class="rp-btn" onclick="exportWithRatio(3/4)">3:4<span class="rp-sub">竖版</span></button>
+      <button class="rp-btn" onclick="exportWithRatio(16/9)">16:9<span class="rp-sub">宽屏</span></button>
+      <button class="rp-btn" onclick="exportWithRatio(9/16)">9:16<span class="rp-sub">手机竖屏</span></button>
+    </div>
+  </div>
+</div>
+<script id="data">__DATA__</script>
+<script id="dataEq">__DATA_EQ__</script>
+<script id="eqIcons">__EQ_ICONS__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const DATA_EQ = JSON.parse(document.getElementById('dataEq').textContent);
+const EQ_ICONS = JSON.parse(document.getElementById('eqIcons').textContent);
+const BY_NAME = {};
+for(const r of DATA) BY_NAME[r.n] = r;
+const BY_EQ = {};
+for(const e of DATA_EQ) BY_EQ[e.n] = e;
+let MODE = 'role';
+function isEq(){ return MODE === 'eq'; }
+function poolData(){ return isEq() ? DATA_EQ : DATA; }
+function itemOf(n){ return isEq() ? BY_EQ[n] : BY_NAME[n]; }
+function storageKey(){ return isEq() ? 'llzj_tier_eq_v1' : 'llzj_tier_v1'; }
+const TYPE_ABBR = {'单手剑':'剑','双手剑':'巨剑','重型武器':'重武','长柄武器':'长柄','弓':'弓','弩':'弩',
+  '法杖':'法杖','魔导器':'魔导','轻甲':'轻甲','重甲':'重甲','饰品':'饰品','头盔':'头盔','鞋子':'鞋'};
+function typeAbbr(t){ return TYPE_ABBR[t] || (t||'装备').slice(0,2); }
+const KEY = 'llzj_tier_v1';
+const COLORS = ['#e0503f','#e8863c','#d9ae2e','#5aa86a','#4a8fd4','#8a6ec9','#c96ea8','#4fa8a8'];
+let state = null;
+let dragState = null;
+
+/* ---------- 状态 ---------- */
+function defaultState(){
+  return {tiers:[
+    {id:'t0', name:'T0', color:COLORS[0], desc:'', roles:[]},
+    {id:'t1', name:'T1', color:COLORS[1], desc:'', roles:[]},
+    {id:'t2', name:'T2', color:COLORS[2], desc:'', roles:[]},
+    {id:'t3', name:'T3', color:COLORS[3], desc:'', roles:[]},
+    {id:'t4', name:'T4', color:COLORS[4], desc:'', roles:[]}
+  ]};
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(storageKey()));
+    if(s && Array.isArray(s.tiers)){
+      for(const t of s.tiers) t.roles = (t.roles||[]).filter(x=>itemOf(x.n));
+      state = s; return;
+    }
+  }catch(e){}
+  state = defaultState();
+}
+function save(){ try{ localStorage.setItem(storageKey(), JSON.stringify(state)); }catch(e){} }
+function switchMode(m){
+  if(MODE === m) return;
+  MODE = m;
+  document.getElementById('modeRole').classList.toggle('on', m==='role');
+  document.getElementById('modeEq').classList.toggle('on', m==='eq');
+  document.querySelector('header h1').innerHTML = m==='role'
+    ? '<span class="em">⚔️</span> 铃兰之剑 夯拉模拟器'
+    : '<span class="em">🗡️</span> 铃兰之剑 专武夯拉榜';
+  document.getElementById('poolSearch').placeholder = m==='role' ? '搜索角色…' : '搜索装备…';
+  load(); render();
+}
+function assignedMap(){
+  const m = {};
+  for(const t of state.tiers) for(const x of t.roles) m[x.n] = {tier:t.id, star:x.star||0};
+  return m;
+}
+function getStars(name){
+  for(const t of state.tiers){
+    for(const x of t.roles){
+      if(x.n===name){
+        if(Array.isArray(x.stars)) return x.stars;
+        if(x.star) return [x.star];      // 兼容旧数据
+        return [];
+      }
+    }
+  }
+  return [];
+}
+
+/* ---------- 渲染 ---------- */
+function cardEl(name, tierId, stars){
+  const it = itemOf(name);
+  const el = document.createElement('div');
+  el.className = 'rc' + (isEq() ? ' rc-eq' : '');
+  el.dataset.name = name;
+  const st = (stars||[]).filter(Boolean);
+  const stTxt = st.length ? `${st.join('·')}★` : '';
+  if(isEq()){
+    const ic = EQ_ICONS[name];
+    el.innerHTML = (ic ? `<img src="${ic}" alt="" draggable="false">` : `<div class="eq-badge">${typeAbbr(it && it.t)}</div>`)
+      + `<span class="rc-n">${name}</span>`
+      + (stTxt ? `<span class="rc-star">${stTxt}</span>` : '');
+  }else{
+    el.innerHTML = `<img src="${it.img}" alt="" draggable="false"><span class="rc-n">${name}</span>`
+      + (stTxt ? `<span class="rc-star">${stTxt}</span>` : '');
+  }
+  el.addEventListener('pointerdown', e=>startDrag(e, name, tierId, el));
+  return el;
+}
+function renderPool(){
+  const q = (document.getElementById('poolSearch').value||'').trim();
+  const am = assignedMap();
+  const free = poolData().filter(r=>!am[r.n]);
+  const list = q ? free.filter(r=>r.n.includes(q)) : free;
+  const box = document.getElementById('poolList');
+  box.innerHTML = '';
+  document.getElementById('poolCount').textContent = `${free.length} ${isEq()?'件':'名'}待排`;
+  if(!list.length){
+    const noun = isEq() ? '装备' : '传说角色';
+    box.innerHTML = `<div class="pool-empty">${free.length?`没有匹配的${noun}`:`所有${noun}都已上板 🎉`}</div>`;
+    return;
+  }
+  for(const r of list) box.appendChild(cardEl(r.n, null, []));
+}
+function renderTiers(){
+  const box = document.getElementById('tierList');
+  box.innerHTML = '';
+  state.tiers.forEach((t, idx)=>{
+    const row = document.createElement('div');
+    row.className = 'tier-row';
+    row.dataset.tid = t.id;
+    const label = document.createElement('div');
+    label.className = 'tier-label';
+    label.style.background = `linear-gradient(160deg, ${t.color}, ${shade(t.color,-28)})`;
+    const nm = document.createElement('span');
+    nm.className = 'tl-name';
+    nm.textContent = t.name;
+    nm.title = '点击修改 T 度名称';
+    nm.addEventListener('click', e=>{ e.stopPropagation(); renameTier(t.id); });
+    label.appendChild(nm);
+    const ds = document.createElement('span');
+    ds.className = 'tl-desc' + (t.desc ? '' : ' placeholder');
+    ds.textContent = t.desc || '＋说明';
+    ds.title = '点击填写该 T 度的说明';
+    ds.addEventListener('click', e=>{ e.stopPropagation(); editDesc(t.id); });
+    label.appendChild(ds);
+    if(state.tiers.length > 1){
+      const del = document.createElement('button');
+      del.className = 'tl-del';
+      del.textContent = '×';
+      del.title = '删除该 T 度（角色回到池中）';
+      del.addEventListener('pointerdown', e=>e.stopPropagation());
+      del.addEventListener('click', e=>{ e.stopPropagation(); delTier(t.id); });
+      label.appendChild(del);
+    }
+    const slots = document.createElement('div');
+    slots.className = 'slots';
+    if(!t.roles.length){
+      slots.innerHTML = `<span class="slot-hint">拖拽角色到这里</span>`;
+    } else {
+      for(const x of t.roles) slots.appendChild(cardEl(x.n, t.id, x.stars || (x.star?[x.star]:[])));
+    }
+    row.appendChild(label);
+    row.appendChild(slots);
+    box.appendChild(row);
+  });
+}
+function render(){ renderTiers(); renderPool(); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1),16);
+  const r = Math.max(0,Math.min(255,(n>>16)+amt));
+  const g = Math.max(0,Math.min(255,((n>>8)&255)+amt));
+  const b = Math.max(0,Math.min(255,(n&255)+amt));
+  return '#'+((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');
+}
+
+/* ---------- T 度管理 ---------- */
+function addTier(){
+  const n = state.tiers.length;
+  state.tiers.push({id:'t'+Date.now(), name:'T'+n, color:COLORS[n%COLORS.length], desc:'', roles:[]});
+  save(); render();
+  const box = document.getElementById('tierList');
+  box.scrollTop = box.scrollHeight;
+}
+function delTier(id){
+  const t = state.tiers.find(x=>x.id===id);
+  if(!t) return;
+  if(t.roles.length && !confirm(`「${t.name}」中还有 ${t.roles.length} 名角色，删除后这些角色将回到左侧池中。确定删除？`)) return;
+  state.tiers = state.tiers.filter(x=>x.id!==id);
+  save(); render();
+}
+function renameTier(id){
+  const t = state.tiers.find(x=>x.id===id);
+  if(!t) return;
+  const v = prompt('修改 T 度名称：', t.name);
+  if(v && v.trim()){ t.name = v.trim().slice(0,8); save(); render(); }
+}
+function editDesc(id){
+  const t = state.tiers.find(x=>x.id===id);
+  if(!t) return;
+  const v = prompt(`「${t.name}」的说明（留空可清除）：`, t.desc || '');
+  if(v === null) return;
+  t.desc = v.trim().slice(0, 60);
+  save(); render();
+}
+
+/* ---------- 移动 ---------- */
+function moveRole(name, targetTierId){
+  // 先从原位置移除
+  for(const t of state.tiers){
+    const i = t.roles.findIndex(x=>x.n===name);
+    if(i>=0){ t.roles.splice(i,1); break; }
+  }
+  if(targetTierId && targetTierId !== 'pool'){
+    const t = state.tiers.find(x=>x.id===targetTierId);
+    if(t) t.roles.push({n:name, stars:[]});
+  }
+  save(); render();
+}
+
+/* ---------- 拖拽（Pointer Events，鼠标/触屏通用） ---------- */
+function startDrag(e, name, tierId, el){
+  if(e.pointerType === 'mouse' && e.button !== 0) return;
+  dragState = {name, from:tierId, el, x0:e.clientX, y0:e.clientY, moved:false, ghost:null, pid:e.pointerId};
+  try{ el.setPointerCapture(e.pointerId); }catch(err){}
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', onUp);
+  el.addEventListener('pointercancel', onUp);
+}
+function onMove(e){
+  if(!dragState || e.pointerId !== dragState.pid) return;
+  const dx = e.clientX - dragState.x0, dy = e.clientY - dragState.y0;
+  if(!dragState.moved){
+    if(Math.hypot(dx,dy) < 7) return;
+    dragState.moved = true;
+    const g = document.createElement('div');
+    g.className = 'ghost';
+    g.innerHTML = `<img src="${BY_NAME[dragState.name].img}" alt="">`;
+    document.body.appendChild(g);
+    dragState.ghost = g;
+    dragState.el.classList.add('dragging');
+    document.body.classList.add('drag-active');
+  }
+  dragState.ghost.style.left = e.clientX + 'px';
+  dragState.ghost.style.top = e.clientY + 'px';
+  highlight(e.clientX, e.clientY);
+  e.preventDefault();
+}
+function onUp(e){
+  if(!dragState || e.pointerId !== dragState.pid) return;
+  const st = dragState;
+  st.el.removeEventListener('pointermove', onMove);
+  st.el.removeEventListener('pointerup', onUp);
+  st.el.removeEventListener('pointercancel', onUp);
+  st.el.classList.remove('dragging');
+  document.body.classList.remove('drag-active');
+  clearHighlight();
+  if(st.ghost) st.ghost.remove();
+  dragState = null;
+  if(!st.moved){
+    if(st.from) openStar(st.name, st.el);   // 点击已放置的角色 → 设置星级
+  } else {
+    const target = zoneAt(e.clientX, e.clientY);
+    if(target !== null) moveRole(st.name, target);
+  }
+}
+function zoneAt(x, y){
+  const el = document.elementFromPoint(x, y);
+  if(!el) return null;
+  const row = el.closest ? el.closest('.tier-row') : null;
+  if(row) return row.dataset.tid;
+  if(el.closest && el.closest('.pool')) return 'pool';
+  return null;
+}
+function highlight(x, y){
+  clearHighlight();
+  const z = zoneAt(x, y);
+  if(z && z !== 'pool'){
+    const row = document.querySelector(`.tier-row[data-tid="${z}"]`);
+    if(row) row.classList.add('hover');
+  }
+}
+function clearHighlight(){
+  document.querySelectorAll('.tier-row.hover').forEach(r=>r.classList.remove('hover'));
+}
+
+/* ---------- 星级弹窗 ---------- */
+let starTarget = null;
+function openStar(name, el){
+  starTarget = name;
+  const pop = document.getElementById('starPop');
+  const cur = getStars(name);
+  pop.innerHTML = `<div class="sp-title">${esc(name)} · 建议星级（可多选）</div>
+    <div class="sp-row">${[1,2,3,4,5].map(v=>`<button class="sp-btn${cur.includes(v)?' on':''}" data-v="${v}">${v}★</button>`).join('')}</div>
+    <button class="sp-clear">清除全部星级</button>`;
+  pop.querySelectorAll('.sp-btn').forEach(b=>b.addEventListener('click', ev=>{
+    ev.stopPropagation(); toggleStar(name, +b.dataset.v);
+  }));
+  pop.querySelector('.sp-clear').addEventListener('click', ev=>{ ev.stopPropagation(); setStars(name, []); });
+  pop.style.display = 'block';
+  // 定位：卡片下方，防溢出
+  const r = el.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = r.left + r.width/2 - w/2;
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  let top = r.bottom + 8;
+  if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+}
+function toggleStar(name, v){
+  for(const t of state.tiers){
+    const x = t.roles.find(y=>y.n===name);
+    if(!x) continue;
+    let arr = Array.isArray(x.stars) ? x.stars.slice() : (x.star ? [x.star] : []);
+    const i = arr.indexOf(v);
+    if(i >= 0) arr.splice(i,1); else { arr.push(v); arr.sort((a,b)=>a-b); }
+    x.stars = arr;
+    delete x.star;
+    break;
+  }
+  save();
+  refreshStarUI(name);
+}
+function setStars(name, arr){
+  for(const t of state.tiers){
+    const x = t.roles.find(y=>y.n===name);
+    if(x){ x.stars = arr.slice(); delete x.star; break; }
+  }
+  save();
+  refreshStarUI(name);
+}
+/* 局部刷新：只更新该角色卡片徽章与弹窗按钮，避免弹窗位置跳动 */
+function refreshStarUI(name){
+  const stars = getStars(name);
+  let card = null;
+  for(const c of document.querySelectorAll('.tier-row .rc')) if(c.dataset.name === name){ card = c; break; }
+  if(card){
+    const old = card.querySelector('.rc-star');
+    if(old) old.remove();
+    if(stars.length){
+      const s = document.createElement('span');
+      s.className = 'rc-star';
+      s.textContent = stars.join('·') + '★';
+      card.appendChild(s);
+    }
+  }
+  const pop = document.getElementById('starPop');
+  if(pop.style.display === 'block'){
+    pop.querySelectorAll('.sp-btn').forEach(b=>{
+      b.classList.toggle('on', stars.includes(+b.dataset.v));
+    });
+  }
+}
+function closeStar(){
+  const pop = document.getElementById('starPop');
+  pop.style.display = 'none';
+  starTarget = null;
+}
+
+/* ---------- 工具栏 ---------- */
+function resetAll(){
+  if(!confirm(`确定重置所有 T 度与${isEq()?'装备':'角色'}位置？此操作不可撤销。`)) return;
+  state = defaultState();
+  save(); render();
+}
+function exportJSON(){
+  const out = {title: isEq() ? '铃兰之剑 专武夯拉榜' : '铃兰之剑 夯拉模拟器', exportedAt:new Date().toISOString(),
+    tiers: state.tiers.map(t=>({name:t.name, desc:t.desc||'', roles:t.roles.map(x=>({name:x.n, stars:(x.stars||(x.star?[x.star]:[]))}))}))};
+  const blob = new Blob([JSON.stringify(out, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = isEq() ? '铃兰之剑专武榜.json' : '铃兰之剑夯拉榜.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+}
+
+
+/* ---------- 导出图片（Canvas 绘制） ---------- */
+const IMG_CACHE = {};
+function getImg(name){
+  if(isEq()){
+    const url = EQ_ICONS[name];
+    if(!url) return Promise.resolve(null);
+    if(IMG_CACHE[name]) return Promise.resolve(IMG_CACHE[name]);
+    return new Promise(res=>{
+      const im = new Image();
+      im.onload = ()=>{ IMG_CACHE[name] = im; res(im); };
+      im.onerror = ()=>res(null);
+      im.src = url;
+    });
+  }
+  if(IMG_CACHE[name]) return Promise.resolve(IMG_CACHE[name]);
+  return new Promise(res=>{
+    const im = new Image();
+    im.onload = ()=>{ IMG_CACHE[name] = im; res(im); };
+    im.onerror = ()=>res(null);
+    im.src = BY_NAME[name].img;
+  });
+}
+function rr(ctx, x, y, w, h, r){
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+function wrapLines(ctx, text, maxW, maxLines){
+  const lines = [];
+  let line = '';
+  for(const ch of [...text]){
+    if(ch === '\n'){ lines.push(line); line=''; if(lines.length>=maxLines) break; continue; }
+    if(ctx.measureText(line + ch).width > maxW && line){ lines.push(line); line = ch; }
+    else line += ch;
+    if(lines.length >= maxLines) break;
+  }
+  if(line && lines.length < maxLines) lines.push(line);
+  return lines;
+}
+function openRatio(){
+  if(!state.tiers.some(t=>t.roles.length)){ alert(`排行榜还是空的，先把${isEq()?'装备':'角色'}拖进来再导出吧～`); return; }
+  document.getElementById('ratioPop').style.display = 'flex';
+}
+function closeRatio(){ document.getElementById('ratioPop').style.display = 'none'; }
+async function exportWithRatio(r){ closeRatio(); await exportImage(r); }
+
+async function exportImage(ratio){
+  const used = [];
+  for(const t of state.tiers) for(const x of t.roles) used.push(x.n);
+  if(!used.length){ alert(`排行榜还是空的，先把${isEq()?'装备':'角色'}拖进来再导出吧～`); return; }
+  await Promise.all(used.map(getImg));
+
+  const PAD = 26, LABEL_W = 150, GAP = 11, TITLE_H = 86, FOOT_H = 46;
+  const FONT = '"PingFang SC","HarmonyOS Sans","Microsoft YaHei",sans-serif';
+  const tiers = state.tiers, nT = tiers.length;
+  const autoMode = !ratio;
+  let W, H, CARD_W, CARD_H, perRow, rowHeights;
+
+  if(autoMode){
+    /* 自适应：宽固定 1180，高度按内容 */
+    W = 1180; CARD_W = 84; CARD_H = 118;
+    const innerW = W - PAD*2 - LABEL_W - GAP;
+    perRow = Math.max(1, Math.floor((innerW + GAP) / (CARD_W + GAP)));
+    rowHeights = tiers.map(t=>{
+      const lines = Math.max(1, Math.ceil(t.roles.length / perRow));
+      return Math.max(112, lines*(CARD_H+GAP) + GAP);
+    });
+    H = TITLE_H + rowHeights.reduce((a,b)=>a+b, 0) + FOOT_H;
+  } else {
+    /* 指定比例：面积基准定画布，卡片尺寸二分求解以填满 */
+    const AREA = 1180 * 1200;
+    W = Math.round(Math.sqrt(AREA * ratio));
+    H = Math.round(W / ratio);
+    const availH = H - TITLE_H - FOOT_H;
+    const innerW = W - PAD*2 - LABEL_W - GAP;
+    const needOf = (cw)=>{
+      const ch = cw * 1.42;
+      const pr = Math.max(1, Math.floor((innerW + GAP) / (cw + GAP)));
+      let sum = 0;
+      for(const t of tiers){
+        const lines = Math.max(1, Math.ceil(t.roles.length / pr));
+        sum += Math.max(96, lines*(ch+GAP) + GAP);
+      }
+      return {sum, ch, pr};
+    };
+    let lo = 28, hi = 132, best = 28;
+    for(let it=0; it<28; it++){
+      const cw = (lo+hi)/2;
+      if(needOf(cw).sum <= availH){ best = cw; lo = cw; } else hi = cw;
+    }
+    CARD_W = Math.max(28, Math.floor(best));
+    CARD_H = Math.round(CARD_W * 1.42);
+    perRow = Math.max(1, Math.floor((innerW + GAP) / (CARD_W + GAP)));
+    /* 行高：按各档需求 + 均分剩余空间 */
+    const base = tiers.map(t=>{
+      const lines = Math.max(1, Math.ceil(t.roles.length / perRow));
+      return Math.max(96, lines*(CARD_H+GAP) + GAP);
+    });
+    const sumBase = base.reduce((a,b)=>a+b, 0);
+    const extra = Math.max(0, availH - sumBase) / nT;
+    rowHeights = base.map(h=>h + extra);
+  }
+
+  window.__lastLayout = {W:Math.round(W), H:Math.round(H), CARD_W, CARD_H, perRow, rowHeights:rowHeights.map(v=>Math.round(v))};
+  const dpr = 2;
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(W*dpr); cv.height = Math.round(H*dpr);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  // 背景
+  const bgGrad = ctx.createLinearGradient(0,0,0,H);
+  bgGrad.addColorStop(0,'#131a29'); bgGrad.addColorStop(1,'#0c1119');
+  ctx.fillStyle = bgGrad; ctx.fillRect(0,0,W,H);
+
+  // 标题
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `bold 27px ${FONT}`;
+  ctx.fillText(isEq() ? '铃兰之剑 专武夯拉榜' : '铃兰之剑 夯拉模拟器', PAD, 46);
+  ctx.font = `13px ${FONT}`;
+  ctx.fillStyle = 'rgba(255,255,255,.45)';
+  const d = new Date();
+  ctx.textAlign = 'right';
+  ctx.fillText(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} · ${used.length} ${isEq()?'件装备':'名传说角色'}`, W-PAD, 48);
+
+  let y = TITLE_H;
+  for(let ti=0; ti<nT; ti++){
+    const t = tiers[ti];
+    const rh = rowHeights[ti];
+    const rowH = rh - 9;
+
+    // 行底
+    rr(ctx, PAD, y, W-PAD*2, rowH, 14);
+    ctx.fillStyle = '#171f2e'; ctx.fill();
+
+    // 标签色块
+    const g = ctx.createLinearGradient(PAD, y, PAD, y+rowH);
+    g.addColorStop(0, t.color);
+    g.addColorStop(1, shade(t.color, -34));
+    rr(ctx, PAD, y, LABEL_W, rowH, 14);
+    ctx.fillStyle = g; ctx.fill();
+
+    // T 名
+    const hasDesc = !!(t.desc && t.desc.trim());
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.max(18, Math.min(26, rowH*0.22))}px ${FONT}`;
+    ctx.fillText(t.name, PAD + LABEL_W/2, y + (hasDesc ? rowH/2 - 18 : rowH/2));
+
+    // 说明
+    if(hasDesc){
+      ctx.font = `11.5px ${FONT}`;
+      ctx.fillStyle = 'rgba(255,255,255,.93)';
+      const lines = wrapLines(ctx, t.desc, LABEL_W - 22, 3);
+      const lh = 15;
+      const startY = y + rowH/2 - ((lines.length-1)*lh)/2 + 13;
+      lines.forEach((ln,i)=>ctx.fillText(ln, PAD + LABEL_W/2, startY + i*lh));
+    }
+
+    // 角色卡（行内垂直居中，左对齐）
+    if(t.roles.length){
+      const lines = Math.ceil(t.roles.length / perRow);
+      const blockH = lines*(CARD_H+GAP) + GAP;
+      const startY = y + Math.max(GAP, (rowH - blockH)/2 + GAP);
+      for(let i=0;i<t.roles.length;i++){
+        const role = t.roles[i];
+        const col = i % perRow, row = Math.floor(i / perRow);
+        const cx = PAD + LABEL_W + GAP + col*(CARD_W+GAP);
+        const cy = startY + row*(CARD_H+GAP);
+
+        rr(ctx, cx, cy, CARD_W, CARD_H, 9);
+        ctx.fillStyle = '#1e2739'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 1; ctx.stroke();
+
+        const img = IMG_CACHE[role.n];
+        if(img){
+          const boxW = CARD_W - 8, boxH = CARD_H - Math.max(26, CARD_H*0.24);
+          const sc = Math.min(boxW/img.width, boxH/img.height);
+          const iw = img.width*sc, ih = img.height*sc;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(img, cx + (CARD_W-iw)/2, cy + 4 + (boxH-ih)/2, iw, ih);
+        }else if(isEq()){
+          // 装备：绘制类型徽标
+          const it = itemOf(role.n) || {};
+          const ab = typeAbbr(it.t);
+          const bs = Math.max(13, Math.min(22, CARD_W*0.26));
+          const bw = bs + 12, bh = bs + 10;
+          rr(ctx, cx + (CARD_W-bw)/2, cy + 6 + (CARD_H*0.34 - bh)/2, bw, bh, 7);
+          ctx.fillStyle = 'rgba(240,190,60,.16)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(240,190,60,.35)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#f0be3c';
+          ctx.font = `bold ${bs}px ${FONT}`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(ab, cx + CARD_W/2, cy + 6 + CARD_H*0.34/2 + 1);
+        }
+
+        // 名字
+        const fs = Math.max(9, Math.min(11.5, CARD_W*0.135));
+        ctx.font = `${fs}px ${FONT}`;
+        ctx.fillStyle = '#c9d3e5';
+        ctx.textAlign = 'center';
+        let nm = role.n;
+        while(ctx.measureText(nm).width > CARD_W - 8 && nm.length > 2) nm = nm.slice(0, -1);
+        if(nm !== role.n) nm = nm.slice(0, -1) + '…';
+        ctx.fillText(nm, cx + CARD_W/2, cy + CARD_H - Math.max(12, CARD_H*0.11));
+
+        // 星级
+        const stars = (role.stars || (role.star ? [role.star] : [])).filter(Boolean);
+        if(stars.length){
+          const txt = stars.join('·') + '★';
+          const bs = Math.max(8.5, Math.min(10, CARD_W*0.12));
+          ctx.font = `bold ${bs}px ${FONT}`;
+          const tw = ctx.measureText(txt).width + 9;
+          rr(ctx, cx + CARD_W - tw - 2, cy + 2, tw, bs + 5, (bs+5)/2);
+          ctx.fillStyle = '#f0be3c'; ctx.fill();
+          ctx.fillStyle = '#2a1e00';
+          ctx.textAlign = 'center';
+          ctx.fillText(txt, cx + CARD_W - tw/2 - 2, cy + 2 + (bs+5)/2 + 0.5);
+        }
+      }
+    }
+    y += rh;
+  }
+
+  // 页脚
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = `11px ${FONT}`;
+  ctx.fillStyle = 'rgba(255,255,255,.3)';
+  ctx.fillText('数据与像素模型来源：铃兰之剑 BWIKI · 仅供学习参考', W/2, H - 20);
+
+  const tag = autoMode ? 'auto' : `${Math.round(W)}x${Math.round(H)}`;
+  cv.toBlob(blob=>{
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const dt = new Date();
+    const dstr = `${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}`;
+    a.download = `${isEq()?'铃兰之剑专武榜':'铃兰之剑夯拉榜'}_${dstr}_${tag}.png`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }, 'image/png');
+}
+
+/* ---------- 事件 ---------- */
+document.getElementById('poolSearch').addEventListener('input', renderPool);
+document.addEventListener('pointerdown', e=>{
+  const pop = document.getElementById('starPop');
+  if(pop.style.display === 'block' && !pop.contains(e.target) && !e.target.closest('.rc')) closeStar();
+}, true);
+window.addEventListener('resize', closeStar);
+document.addEventListener('contextmenu', e=>{ if(e.target.closest('.rc')) e.preventDefault(); });
+
+/* ---------- 启动 ---------- */
+load();
+render();
+</script>
+</body>
+</html>
